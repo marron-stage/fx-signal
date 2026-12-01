@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>日足 200EMA + OCO利確・損切り目安 (8通貨)</title>
+  <title>4時間足 スーパートレンド + 200EMA (8通貨)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -20,130 +20,184 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 10px;
+      padding: 12px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
     }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 940px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    h1 { font-size: 0.98rem; margin: 0; }
-    .header-btns { display: flex; gap: 6px; align-items: center; }
-    button, .nav-link {
+    h1 { font-size: 1.0rem; margin: 0; }
+    .api-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .api-bar input {
+      flex: 1;
+      min-width: 140px;
+      background: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+    }
+    button {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 10px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 600;
-      text-decoration: none;
       cursor: pointer;
     }
-    button.primary { background: var(--accent); color: #0f172a; border: none; padding: 6px 13px; }
-    .nav-link { background: #334155; color: #e2e8f0; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; padding: 6px 14px; }
     button:active { opacity: 0.85; }
 
     .banner {
-      padding: 9px 10px;
+      padding: 10px;
       border-radius: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-weight: 700;
       text-align: center;
       background: var(--card);
       border: 1px solid var(--border);
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       line-height: 1.45;
     }
-    .meta { font-size: 0.69rem; color: var(--muted); font-weight: 400; }
+    .banner.alert {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--warn);
+      color: #fef08a;
+    }
+    .meta { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
 
-    /* スマホ横2列・PC横4列 */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 9px;
     }
     @media (min-width: 720px) {
-      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       min-width: 0;
     }
-    .card.up-strong {
-      border: 1.5px solid rgba(16, 185, 129, 0.65);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--card) 100%);
+    .card.buy-match {
+      border: 1.5px solid rgba(16, 185, 129, 0.7);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, var(--card) 100%);
     }
-    .card.down-strong {
-      border: 1.5px solid rgba(239, 68, 68, 0.65);
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, var(--card) 100%);
+    .card.sell-match {
+      border: 1.5px solid rgba(239, 68, 68, 0.7);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.11) 0%, var(--card) 100%);
+    }
+    .card.wait-card {
+      opacity: 0.78;
+    }
+    .card.flipped {
+      border: 2px solid var(--warn);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
     }
 
     .pair-title {
       display: flex;
       flex-direction: column;
       line-height: 1.2;
-      margin-bottom: 5px;
-    }
-    .pair-en { font-size: 0.94rem; font-weight: 800; }
-    .pair-jp { font-size: 0.72rem; color: #cbd5e1; font-weight: 600; margin-top: 1px; }
-
-    .dir-badge {
-      display: block;
-      text-align: center;
-      padding: 5px 4px;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      font-weight: 800;
       margin-bottom: 6px;
     }
-    .dir-up {
+    .pair-en { font-size: 0.96rem; font-weight: 800; }
+    .pair-jp { font-size: 0.73rem; color: #cbd5e1; font-weight: 600; margin-top: 1px; }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .flip-tag {
+      background: var(--warn);
+      color: #0f172a;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .match-tag {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .signal-box {
+      text-align: center;
+      padding: 7px 5px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .signal-buy {
       background: rgba(16, 185, 129, 0.22);
       color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      border: 1px solid rgba(16, 185, 129, 0.5);
     }
-    .dir-down {
+    .signal-sell {
       background: rgba(239, 68, 68, 0.22);
       color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.45);
+      border: 1px solid rgba(239, 68, 68, 0.5);
     }
-    .dir-mix {
+    .signal-wait {
       background: rgba(148, 163, 184, 0.14);
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.3);
+      font-size: 0.78rem;
     }
 
     .rates-box {
       background: var(--card-sub);
       border-radius: 6px;
-      padding: 5px 6px;
-      font-size: 0.69rem;
+      padding: 5px 7px;
+      font-size: 0.7rem;
       line-height: 1.45;
-      margin-bottom: 6px;
       color: #cbd5e1;
+      margin-bottom: 6px;
     }
 
     .oco-box {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
     .target-row {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 5px 6px;
@@ -158,14 +212,11 @@
       line-height: 1.25;
       min-width: 0;
     }
-    .target-label {
-      font-size: 0.63rem;
-      font-weight: 700;
-    }
+    .target-label { font-size: 0.63rem; font-weight: 700; }
     .tp-label { color: #34d399; }
     .sl-label { color: #f87171; }
     .target-val {
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 800;
       color: #f8fafc;
       font-variant-numeric: tabular-nums;
@@ -176,7 +227,7 @@
       border: none;
       border-radius: 5px;
       padding: 5px 7px;
-      font-size: 0.66rem;
+      font-size: 0.67rem;
       font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
@@ -192,10 +243,11 @@
       padding: 8px 4px;
       background: rgba(15, 23, 42, 0.45);
       border-radius: 6px;
+      line-height: 1.35;
     }
 
     .settings {
-      margin-top: 14px;
+      margin-top: 16px;
       padding: 10px;
       background: var(--card);
       border-radius: 8px;
@@ -210,7 +262,7 @@
       border-radius: 5px;
       width: 54px;
       padding: 3px 5px;
-      margin: 2px 4px;
+      margin: 3px 5px 3px 2px;
       font-size: 0.74rem;
     }
   </style>
@@ -218,25 +270,31 @@
 <body>
   <div class="container">
     <header>
-      <h1>📊 日足 200EMA + OCO目安 (8通貨)</h1>
-      <div class="header-btns">
-        <a href="./4h.html" class="nav-link">⏱ 4時間足へ</a>
-        <button class="primary" onclick="checkAll()">更新</button>
-      </div>
+      <h1>🔥 4H スーパートレンド + 200EMA (8通貨)</h1>
+      <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
-    <div id="statusBanner" class="banner">日足データとOCO目安を計算中...</div>
+    <div class="api-bar">
+      <span class="meta">APIキー:</span>
+      <input id="apiKeyInput" type="password" placeholder="Twelve Data APIキーを貼り付けて保存" />
+      <button onclick="saveApiKey()">保存</button>
+      <span id="apiStatus" class="meta"></span>
+    </div>
+
+    <div id="statusBanner" class="banner">APIキーを保存して「更新」を押してください</div>
 
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>OCO自動計算ルール：</strong>
+      <strong>スーパートレンド + 200EMA 設定:</strong><br>
+      ATR期間 <input id="atrPeriod" type="number" value="10" />
+      倍率 <input id="atrMult" type="number" step="0.1" value="3.0" />
       利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍
-      ／ 参照日数 <input id="lookbackDays" type="number" min="3" max="15" value="5" />日
       <button onclick="checkAll()">再計算</button>
-      <div style="margin-top: 4px;">
-        ・<strong>上目線（買い）：</strong>直近5日の最安値の少し下を「損切り」、その1.5倍上を「利確」として算出<br>
-        ・<strong>下目線（売り）：</strong>直近5日の最高値の少し上を「損切り」、その1.5倍下を「利確」として算出
+      <div style="margin-top: 5px;">
+        ・<strong>狙い目条件：</strong>4Hの200EMAと同じ方向にスーパートレンド（緑=買い / 赤=売り）が揃った通貨のみ表示<br>
+        ・<strong>損切り：</strong>スーパートレンドのリボンラインの少し外側（30〜120pips幅に自動調整）<br>
+        ・<strong>利確：</strong>損切り幅 × 1.5倍を自動算出（見送り通貨は200EMAと逆行中のためスルー推奨）
       </div>
     </div>
   </div>
@@ -252,6 +310,43 @@
       { code: "AUD/JPY", jp: "豪ドル/円" },
       { code: "GBP/AUD", jp: "ポンド/豪ドル" }
     ];
+
+    let apiKey = localStorage.getItem("twelvedata_api_key") || "";
+    if (apiKey) {
+      document.getElementById("apiKeyInput").value = apiKey;
+      document.getElementById("apiStatus").textContent = "✅ 保存済";
+    }
+
+    let isFetching = false;
+    let cooldownTimer = null;
+
+    function startCooldown(seconds = 62) {
+      const btn = document.getElementById("updateBtn");
+      if (!btn) return;
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      let rem = seconds;
+      btn.disabled = true;
+      btn.textContent = `待機 ${rem}s`;
+      cooldownTimer = setInterval(() => {
+        rem -= 1;
+        if (rem <= 0) {
+          clearInterval(cooldownTimer);
+          cooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = "更新";
+        } else {
+          btn.textContent = `待機 ${rem}s`;
+        }
+      }, 1000);
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById("apiKeyInput").value.trim();
+      apiKey = val;
+      localStorage.setItem("twelvedata_api_key", val);
+      document.getElementById("apiStatus").textContent = val ? "✅ 保存済" : "未設定";
+      if (val && !isFetching) checkAll();
+    }
 
     async function copyPrice(btn, priceStr) {
       try {
@@ -282,148 +377,229 @@
       return out;
     }
 
-    async function fetchDailyCloses(base, quote) {
-      const end = new Date(Date.now() + 9 * 60 * 60 * 1000 + 24 * 60 * 60 * 1000);
-      const start = new Date(end.getTime() - 335 * 24 * 60 * 60 * 1000);
-      const fmt = d => d.toISOString().split("T")[0];
-      const url = `https://api.frankfurter.dev/v1/${fmt(start)}..${fmt(end)}?base=${base}&symbols=${quote}&_=${Date.now()}`;
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) throw new Error("取得失敗");
-      const data = await res.json();
-      const dates = Object.keys(data.rates).sort();
+    function calcSupertrend(bars, period = 10, multiplier = 3.0) {
+      const n = bars.length;
+      const tr = new Array(n).fill(0);
+      tr[0] = bars[0].high - bars[0].low;
+      for (let i = 1; i < n; i++) {
+        const hl = bars[i].high - bars[i].low;
+        const hc = Math.abs(bars[i].high - bars[i - 1].close);
+        const lc = Math.abs(bars[i].low - bars[i - 1].close);
+        tr[i] = Math.max(hl, hc, lc);
+      }
+
+      const atr = new Array(n).fill(0);
+      let sum = 0;
+      for (let i = 0; i < Math.min(period, n); i++) sum += tr[i];
+      atr[Math.min(period - 1, n - 1)] = sum / period;
+      for (let i = period; i < n; i++) {
+        atr[i] = (atr[i - 1] * (period - 1) + tr[i]) / period;
+      }
+
+      const finalUpper = new Array(n).fill(0);
+      const finalLower = new Array(n).fill(0);
+      const dir = new Array(n).fill(1);
+      const stLine = new Array(n).fill(0);
+
+      for (let i = period; i < n; i++) {
+        const hl2 = (bars[i].high + bars[i].low) / 2;
+        const basicUpper = hl2 + multiplier * atr[i];
+        const basicLower = hl2 - multiplier * atr[i];
+
+        if (i === period) {
+          finalUpper[i] = basicUpper;
+          finalLower[i] = basicLower;
+          dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
+        } else {
+          finalUpper[i] = (basicUpper < finalUpper[i - 1] || bars[i - 1].close > finalUpper[i - 1])
+            ? basicUpper : finalUpper[i - 1];
+          finalLower[i] = (basicLower > finalLower[i - 1] || bars[i - 1].close < finalLower[i - 1])
+            ? basicLower : finalLower[i - 1];
+
+          if (dir[i - 1] === 1) {
+            dir[i] = bars[i].close < finalLower[i] ? -1 : 1;
+          } else {
+            dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
+          }
+        }
+        stLine[i] = dir[i] === 1 ? finalLower[i] : finalUpper[i];
+      }
+
+      return { dir, stLine };
+    }
+
+    function analyzePair(pair, bars, period, mult, rrRatio) {
+      const closes = bars.map(b => b.close);
+      const n = closes.length;
+      const ema200Arr = calcEma(closes, 200);
+      const { dir, stLine } = calcSupertrend(bars, period, mult);
+
+      const last = n - 1;
+      const prev = n - 2;
+
+      const closeNow = closes[last];
+      const emaNow = ema200Arr[last];
+      const stDirNow = dir[last];
+      const stDirPrev = dir[prev];
+      const ribbonPrice = stLine[last];
+
+      const isGreen = stDirNow === 1;
+      const flipped = stDirNow !== stDirPrev;
+      const aboveEma = closeNow > emaNow;
+      const isMatch = (isGreen && aboveEma) || (!isGreen && !aboveEma);
+
+      const isJpy = pair.endsWith("/JPY");
+      const decimals = isJpy ? 3 : 5;
+      const pipUnit = isJpy ? 0.01 : 0.0001;
+      const buffer = isJpy ? 0.08 : 0.0008;
+      const minSlDist = isJpy ? 0.30 : 0.0030;
+      const maxSlDist = isJpy ? 1.20 : 0.0120;
+
+      let slPrice = 0, tpPrice = 0, slPips = 0, tpPips = 0;
+
+      if (isGreen) {
+        let rawSl = ribbonPrice - buffer;
+        let dist = closeNow - rawSl;
+        if (dist < minSlDist) dist = minSlDist;
+        if (dist > maxSlDist) dist = maxSlDist;
+        slPrice = closeNow - dist;
+        tpPrice = closeNow + dist * rrRatio;
+        slPips = Math.round(dist / pipUnit);
+        tpPips = Math.round((dist * rrRatio) / pipUnit);
+      } else {
+        let rawSl = ribbonPrice + buffer;
+        let dist = rawSl - closeNow;
+        if (dist < minSlDist) dist = minSlDist;
+        if (dist > maxSlDist) dist = maxSlDist;
+        slPrice = closeNow + dist;
+        tpPrice = closeNow - dist * rrRatio;
+        slPips = Math.round(dist / pipUnit);
+        tpPips = Math.round((dist * rrRatio) / pipUnit);
+      }
+
       return {
-        dates,
-        closes: dates.map(d => data.rates[d][quote])
+        isGreen,
+        flipped,
+        aboveEma,
+        isMatch,
+        close: closeNow.toFixed(decimals),
+        ema200: emaNow.toFixed(decimals),
+        ribbon: ribbonPrice.toFixed(decimals),
+        slPrice: slPrice.toFixed(decimals),
+        tpPrice: tpPrice.toFixed(decimals),
+        slPips,
+        tpPips
+      };
+    }
+
+    async function fetch4HourBars(pair) {
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=4h&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, { cache: "no-store" });
+      const data = await res.json();
+      if (data.status === "error" || !data.values) {
+        throw new Error(data.message || "APIエラー");
+      }
+      const asc = [...data.values].reverse();
+      const lastBar = asc[asc.length - 1];
+      return {
+        lastTime: lastBar.datetime,
+        bars: asc.map(v => ({
+          high: parseFloat(v.high),
+          low: parseFloat(v.low),
+          close: parseFloat(v.close)
+        }))
       };
     }
 
     async function checkAll() {
       const banner = document.getElementById("statusBanner");
       const grid = document.getElementById("cards");
-      const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
-      const lookback = Number(document.getElementById("lookbackDays").value) || 5;
+      const btn = document.getElementById("updateBtn");
 
-      banner.textContent = "8通貨の日足200EMAとOCO目安を計算中...";
+      if (!apiKey) {
+        banner.textContent = "上の入力欄に Twelve Data APIキーを貼り付けて「保存」を押してください";
+        return;
+      }
+
+      if (isFetching) return;
+      isFetching = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "取得中...";
+      }
+
+      banner.className = "banner";
+      banner.textContent = "4時間足 スーパートレンド + 200EMA を解析中...";
       grid.innerHTML = "";
 
-      const results = await Promise.all(PAIRS.map(async (item) => {
-        const [base, quote] = item.code.split("/");
+      const period = Number(document.getElementById("atrPeriod").value) || 10;
+      const mult = Number(document.getElementById("atrMult").value) || 3.0;
+      const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
+
+      const results = [];
+      for (const item of PAIRS) {
         try {
-          const { dates, closes } = await fetchDailyCloses(base, quote);
-          const ema200Arr = calcEma(closes, 200);
-          const last = closes.length - 1;
-          const prev = closes.length - 2;
-
-          const closeNow = closes[last];
-          const emaNow = ema200Arr[last];
-          const emaPrev = ema200Arr[prev];
-
-          const aboveEma = closeNow > emaNow;
-          const emaRising = emaNow >= emaPrev;
-
-          const isJpy = quote === "JPY";
-          const decimals = isJpy ? 3 : 5;
-          const pipUnit = isJpy ? 0.01 : 0.0001;
-          const buffer = isJpy ? 0.15 : 0.0015;    // 直近安値・高値の15pips外側
-          const minSlDist = isJpy ? 0.40 : 0.0040; // 日足最低40pips幅
-          const maxSlDist = isJpy ? 1.50 : 0.0150; // 日足最大150pips幅
-
-          let direction = "mix";
-          if (aboveEma && emaRising) direction = "up";
-          else if (!aboveEma && !emaRising) direction = "down";
-
-          // 直近N日間の終値ベース安値・高値からOCOラインを算出
-          const recentSlice = closes.slice(-lookback);
-          const recentLow = Math.min(...recentSlice);
-          const recentHigh = Math.max(...recentSlice);
-
-          let slPrice = 0;
-          let tpPrice = 0;
-          let slPips = 0;
-          let tpPips = 0;
-
-          if (direction === "up") {
-            let rawSl = recentLow - buffer;
-            let dist = closeNow - rawSl;
-            if (dist < minSlDist) dist = minSlDist;
-            if (dist > maxSlDist) dist = maxSlDist;
-            slPrice = closeNow - dist;
-            tpPrice = closeNow + dist * rrRatio;
-            slPips = Math.round(dist / pipUnit);
-            tpPips = Math.round((dist * rrRatio) / pipUnit);
-          } else if (direction === "down") {
-            let rawSl = recentHigh + buffer;
-            let dist = rawSl - closeNow;
-            if (dist < minSlDist) dist = minSlDist;
-            if (dist > maxSlDist) dist = maxSlDist;
-            slPrice = closeNow + dist;
-            tpPrice = closeNow - dist * rrRatio;
-            slPips = Math.round(dist / pipUnit);
-            tpPips = Math.round((dist * rrRatio) / pipUnit);
-          }
-
-          return {
-            ...item,
-            lastDate: dates[last],
-            close: closeNow.toFixed(decimals),
-            ema200: emaNow.toFixed(decimals),
-            emaRising,
-            direction,
-            slPrice: slPrice.toFixed(decimals),
-            tpPrice: tpPrice.toFixed(decimals),
-            slPips,
-            tpPips
-          };
+          const h4Data = await fetch4HourBars(item.code);
+          const analyzed = analyzePair(item.code, h4Data.bars, period, mult, rrRatio);
+          results.push({ ...item, lastTime: h4Data.lastTime, ...analyzed });
         } catch (err) {
-          return { ...item, error: true };
+          results.push({ ...item, error: err.message || "取得エラー" });
         }
-      }));
+      }
 
-      // 上目線・下目線がハッキリしている通貨を上に並べる
       results.sort((a, b) => {
         if (a.error) return 1;
         if (b.error) return -1;
-        const score = r => (r.direction === "up" || r.direction === "down") ? 10 : 0;
+        const score = r => (r.isMatch ? 10 : 0) + (r.flipped && r.isMatch ? 20 : 0);
         return score(b) - score(a);
       });
 
       const valid = results.find(r => !r.error);
-      const dateStr = valid ? `最新確定日足: ${valid.lastDate}` : "";
-      const upList = results.filter(r => r.direction === "up");
-      const downList = results.filter(r => r.direction === "down");
+      const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
+      const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
+      const matchList = results.filter(r => !r.error && r.isMatch);
+      const freshMatch = matchList.filter(r => r.flipped);
 
-      banner.innerHTML = `
-        <span style="color:#34d399;">📈 上目線(買い): ${upList.length}通貨</span> ／ 
-        <span style="color:#f87171;">📉 下目線(売り): ${downList.length}通貨</span><br>
-        <span class="meta">${dateStr}（API制限なし・無料）</span>
-      `;
+      if (hasRateLimit) {
+        banner.className = "banner alert";
+        banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
+      } else if (freshMatch.length > 0) {
+        banner.className = "banner alert";
+        banner.innerHTML = `🔥 転換＆200EMA一致: ${freshMatch.map(f => `${f.jp}(${f.isGreen ? "買い" : "売り"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
+      } else {
+        banner.innerHTML = `🎯 狙い目（200EMA一致）: <strong>${matchList.length}通貨</strong> ／ ⏸ 様子見: ${8 - matchList.length}通貨<br><span class="meta">${timeLabel}</span>`;
+      }
 
       for (const r of results) {
         const card = document.createElement("div");
-        card.className = "card" + (r.direction === "up" ? " up-strong" : r.direction === "down" ? " down-strong" : "");
-
         if (r.error) {
+          const shortErr = r.error.includes("API credits") ? "1分間の制限待機中（1分後に再更新）" : r.error;
+          card.className = "card";
           card.innerHTML = `
-            <div class="pair-title">
-              <span class="pair-en">${r.code}</span>
-              <span class="pair-jp">${r.jp}</span>
-            </div>
-            <div class="meta">取得エラー</div>
+            <div class="pair-title"><span class="pair-en">${r.code}</span><span class="pair-jp">${r.jp}</span></div>
+            <div class="meta">${shortErr}</div>
           `;
         } else {
-          let badgeHtml = "";
-          let ocoHtml = "";
+          const cardClass = r.isMatch
+            ? (r.isGreen ? "card buy-match" : "card sell-match") + (r.flipped ? " flipped" : "")
+            : "card wait-card";
+          card.className = cardClass;
 
-          if (r.direction === "up") {
-            badgeHtml = `<div class="dir-badge dir-up">📈 上目線（押し目買い）</div>`;
-          } else if (r.direction === "down") {
-            badgeHtml = `<div class="dir-badge dir-down">📉 下目線（戻り売り）</div>`;
-          } else {
-            badgeHtml = `<div class="dir-badge dir-mix">⚠️ 方向迷い中</div>`;
+          let tags = "";
+          if (r.isMatch) {
+            tags += `<span class="match-tag">🎯 200EMA一致</span>`;
+            if (r.flipped) tags += `<span class="flip-tag">🔄 転換直後</span>`;
           }
 
-          if (r.direction === "up" || r.direction === "down") {
-            ocoHtml = `
+          let signalHtml = "";
+          let bottomHtml = "";
+
+          if (r.isMatch) {
+            signalHtml = r.isGreen
+              ? `<div class="signal-box signal-buy">🟢 買い狙い（緑リボン）</div>`
+              : `<div class="signal-box signal-sell">🔴 売り狙い（赤リボン）</div>`;
+
+            bottomHtml = `
               <div class="oco-box">
                 <div class="target-row">
                   <div class="target-info">
@@ -442,7 +618,13 @@
               </div>
             `;
           } else {
-            ocoHtml = `<div class="wait-msg">200EMAと価格の向きが不一致のため見送り</div>`;
+            signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（見送り）</div>`;
+            bottomHtml = `
+              <div class="wait-msg">
+                200EMAは${r.aboveEma ? "上向き" : "下向き"}だが、<br>
+                リボンは${r.isGreen ? "緑(上)" : "赤(下)"}で逆行中
+              </div>
+            `;
           }
 
           card.innerHTML = `
@@ -451,20 +633,27 @@
                 <span class="pair-en">${r.code}</span>
                 <span class="pair-jp">${r.jp}</span>
               </div>
-              ${badgeHtml}
+              ${tags ? `<div class="tag-row">${tags}</div>` : ""}
+              ${signalHtml}
               <div class="rates-box">
-                基準値: <strong>${r.close}</strong><br>
-                200EMA: <strong>${r.ema200}</strong> (${r.emaRising ? "↗" : "↘"})
+                現在値: <strong>${r.close}</strong><br>
+                200EMA: ${r.ema200}<br>
+                リボン: ${r.ribbon}
               </div>
             </div>
-            ${ocoHtml}
+            ${bottomHtml}
           `;
         }
         grid.appendChild(card);
       }
+
+      isFetching = false;
+      startCooldown(62);
     }
 
-    checkAll();
+    if (apiKey) {
+      checkAll();
+    }
   </script>
 </body>
 </html>
