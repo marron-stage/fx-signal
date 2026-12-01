@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1時間足 QQE シグナル + 損切り目安 (8通貨)</title>
+  <title>4時間足 QQE シグナル + OCO目安 (8通貨)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -98,7 +98,6 @@
     }
     .meta { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
 
-    /* スマホ横2列・PC横4列 */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -182,29 +181,35 @@
       margin-bottom: 6px;
     }
 
-    .sl-row {
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.35);
+    .oco-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .target-row {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 7px;
+      padding: 5px 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 4px;
     }
-    .sl-info {
+    .target-info {
       display: flex;
       flex-direction: column;
       line-height: 1.25;
       min-width: 0;
     }
-    .sl-label {
-      font-size: 0.64rem;
+    .target-label {
+      font-size: 0.63rem;
       font-weight: 700;
-      color: #fca5a5;
     }
-    .sl-val {
-      font-size: 0.86rem;
+    .tp-label { color: #34d399; }
+    .sl-label { color: #f87171; }
+    .target-val {
+      font-size: 0.85rem;
       font-weight: 800;
       color: #f8fafc;
       font-variant-numeric: tabular-nums;
@@ -214,8 +219,8 @@
       color: #f8fafc;
       border: none;
       border-radius: 5px;
-      padding: 6px 8px;
-      font-size: 0.68rem;
+      padding: 5px 7px;
+      font-size: 0.67rem;
       font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
@@ -249,7 +254,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>⏱ 1時間足 QQE シグナル (8通貨)</h1>
+      <h1>🕓 4時間足 QQE + OCO目安 (8通貨)</h1>
       <div class="header-btns">
         <a href="./index.html" class="nav-link">📊 日足へ</a>
         <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
@@ -268,15 +273,14 @@
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>Glaz QQE 設定:</strong>
-      Fast <input id="fastParam" type="number" step="0.0001" value="2.6180" />
+      <strong>4時間足 QQE・OCO設定:</strong><br>
+      利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍
+      ／ Fast <input id="fastParam" type="number" step="0.0001" value="2.6180" />
       Slow <input id="slowParam" type="number" step="0.0001" value="4.2360" />
-      RSI <input id="rsiParam" type="number" value="14" />
-      SF <input id="sfParam" type="number" value="2" />
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>利確：</strong>次の反対シグナル（🔄転換）が出たときに決済＆ドテン<br>
-        ・<strong>損切り：</strong>エントリーと同時に上の「🛑損切り目安」をコピーして逆指値にセット（直近6時間の安値/高値の5pips外側）
+        ・<strong>損切り：</strong>直近6本（24時間）の安値/高値の10pips外側（30〜120pips幅に自動調整）<br>
+        ・<strong>利確：</strong>損切り幅 × 倍率の値段を自動表示（反対シグナル転換まで伸ばす運用も可）
       </div>
     </div>
   </div>
@@ -392,11 +396,11 @@
       return out;
     }
 
-    function analyzeQQE(pair, bars, fast = 2.618, slow = 4.236, rsiLen = 14, sf = 2) {
+    function analyzeQQE4H(pair, bars, fast = 2.618, slow = 4.236, rrRatio = 1.5) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
-      const rawRsi = pineRsi(closes, rsiLen);
-      const rsIndex = pineEma(rawRsi, sf);
+      const rawRsi = pineRsi(closes, 14);
+      const rsIndex = pineEma(rawRsi, 2);
       const tr = new Array(n).fill(0);
       for (let i = 1; i < n; i++) {
         const th = rsIndex[i - 1] > rsIndex[i] ? rsIndex[i - 1] : rsIndex[i];
@@ -435,21 +439,20 @@
       const isBuyNow = fastTL[last] > slowTL[last];
       const wasBuyPrev = fastTL[prev] > slowTL[prev];
 
-      // 損切り（SL）価格の計算（直近6本の最安値/最高値の5pips外側）
+      // 4時間足用 OCO計算（直近6本＝24時間の安値/高値の10pips外側、30〜120pips幅）
       const isJpy = pair.endsWith("/JPY");
       const decimals = isJpy ? 3 : 5;
       const pipUnit = isJpy ? 0.01 : 0.0001;
-      const buffer = isJpy ? 0.05 : 0.0005;
-      const minSlDist = isJpy ? 0.15 : 0.0015; // 最低15pips
-      const maxSlDist = isJpy ? 0.80 : 0.0080; // 最大80pips
+      const buffer = isJpy ? 0.10 : 0.0010;
+      const minSlDist = isJpy ? 0.30 : 0.0030;
+      const maxSlDist = isJpy ? 1.20 : 0.0120;
 
       const recentSlice = bars.slice(-6);
       const recentLow = Math.min(...recentSlice.map(b => b.low));
       const recentHigh = Math.max(...recentSlice.map(b => b.high));
       const closeNow = closes[last];
 
-      let slPrice = 0;
-      let slPips = 0;
+      let slPrice = 0, tpPrice = 0, slPips = 0, tpPips = 0;
 
       if (isBuyNow) {
         let rawSl = recentLow - buffer;
@@ -457,14 +460,18 @@
         if (dist < minSlDist) dist = minSlDist;
         if (dist > maxSlDist) dist = maxSlDist;
         slPrice = closeNow - dist;
+        tpPrice = closeNow + dist * rrRatio;
         slPips = Math.round(dist / pipUnit);
+        tpPips = Math.round((dist * rrRatio) / pipUnit);
       } else {
         let rawSl = recentHigh + buffer;
         let dist = rawSl - closeNow;
         if (dist < minSlDist) dist = minSlDist;
         if (dist > maxSlDist) dist = maxSlDist;
         slPrice = closeNow + dist;
+        tpPrice = closeNow - dist * rrRatio;
         slPips = Math.round(dist / pipUnit);
+        tpPips = Math.round((dist * rrRatio) / pipUnit);
       }
 
       return {
@@ -474,12 +481,14 @@
         greenFast: fastTL[last].toFixed(2),
         redSlow: slowTL[last].toFixed(2),
         slPrice: slPrice.toFixed(decimals),
-        slPips
+        tpPrice: tpPrice.toFixed(decimals),
+        slPips,
+        tpPips
       };
     }
 
-    async function fetch1HourBars(pair) {
-      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=1h&outputsize=120&apikey=${encodeURIComponent(apiKey)}`;
+    async function fetch4HourBars(pair) {
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=4h&outputsize=120&apikey=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       if (data.status === "error" || !data.values) {
@@ -515,26 +524,24 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "1時間足 QQEシグナル(8通貨)を取得中...";
+      banner.textContent = "4時間足 QQEシグナル(8通貨)を取得中...";
       grid.innerHTML = "";
 
       const fast = Number(document.getElementById("fastParam").value) || 2.618;
       const slow = Number(document.getElementById("slowParam").value) || 4.236;
-      const rsiLen = Number(document.getElementById("rsiParam").value) || 14;
-      const sf = Number(document.getElementById("sfParam").value) || 2;
+      const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
 
       const results = [];
       for (const item of PAIRS) {
         try {
-          const h1Data = await fetch1HourBars(item.code);
-          const analyzed = analyzeQQE(item.code, h1Data.bars, fast, slow, rsiLen, sf);
-          results.push({ ...item, lastTime: h1Data.lastTime, ...analyzed });
+          const h4Data = await fetch4HourBars(item.code);
+          const analyzed = analyzeQQE4H(item.code, h4Data.bars, fast, slow, rrRatio);
+          results.push({ ...item, lastTime: h4Data.lastTime, ...analyzed });
         } catch (err) {
           results.push({ ...item, error: err.message || "取得エラー" });
         }
       }
 
-      // シグナルが転換（利確＆ドテン）した通貨を一番上に並べる
       results.sort((a, b) => {
         if (a.error) return 1;
         if (b.error) return -1;
@@ -543,7 +550,7 @@
 
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
-      const timeLabel = valid ? `最新足: ${valid.lastTime}` : "";
+      const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
       const flippedList = results.filter(r => !r.error && r.flipped);
 
       if (hasRateLimit) {
@@ -551,7 +558,7 @@
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (flippedList.length > 0) {
         banner.className = "banner alert";
-        banner.innerHTML = `🔄 シグナル転換（利確＆ドテン）: ${flippedList.map(f => `${f.jp}(${f.isBuy ? "BUY" : "SELL"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `🔄 4Hシグナル転換: ${flippedList.map(f => `${f.jp}(${f.isBuy ? "BUY" : "SELL"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
       } else {
         const buyCount = results.filter(r => !r.error && r.isBuy).length;
         const sellCount = results.filter(r => !r.error && !r.isBuy).length;
@@ -575,7 +582,7 @@
                 <span class="pair-en">${r.code}</span>
                 <span class="pair-jp">${r.jp}</span>
               </div>
-              ${r.flipped ? '<div class="flip-tag">🔄 転換（利確＆ドテン）</div>' : ""}
+              ${r.flipped ? '<div class="flip-tag">🔄 転換サイン</div>' : ""}
               <div class="signal-box ${r.isBuy ? "signal-buy" : "signal-sell"}">
                 ${r.isBuy ? "▲ BUY（買い）" : "▼ SELL（売り）"}
               </div>
@@ -584,12 +591,21 @@
                 🟢${r.greenFast} / 🔴${r.redSlow}
               </div>
             </div>
-            <div class="sl-row">
-              <div class="sl-info">
-                <span class="sl-label">🛑 損切り目安 (-${r.slPips}p)</span>
-                <span class="sl-val">${r.slPrice}</span>
+            <div class="oco-box">
+              <div class="target-row">
+                <div class="target-info">
+                  <span class="target-label tp-label">🎯 利確 (+${r.tpPips}p)</span>
+                  <span class="target-val">${r.tpPrice}</span>
+                </div>
+                <button class="copy-btn" onclick="copyPrice(this, '${r.tpPrice}')">コピー</button>
               </div>
-              <button class="copy-btn" onclick="copyPrice(this, '${r.slPrice}')">コピー</button>
+              <div class="target-row">
+                <div class="target-info">
+                  <span class="target-label sl-label">🛑 損切り (-${r.slPips}p)</span>
+                  <span class="target-val">${r.slPrice}</span>
+                </div>
+                <button class="copy-btn" onclick="copyPrice(this, '${r.slPrice}')">コピー</button>
+              </div>
             </div>
           `;
         }
