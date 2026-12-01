@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4時間足 スーパートレンド + 200EMA (8通貨)</title>
+  <title>4時間足 スーパートレンド + 200EMA (1推し〜3推し自動選抜)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -79,7 +79,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       font-size: 0.84rem;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .banner.alert {
       background: rgba(250, 204, 21, 0.16);
@@ -107,21 +107,39 @@
       justify-content: space-between;
       min-width: 0;
     }
+    .card.top-pick {
+      border-width: 2px;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.18);
+    }
     .card.buy-match {
-      border: 1.5px solid rgba(16, 185, 129, 0.7);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, var(--card) 100%);
+      border-color: rgba(16, 185, 129, 0.85);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, var(--card) 100%);
     }
     .card.sell-match {
-      border: 1.5px solid rgba(239, 68, 68, 0.7);
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.11) 0%, var(--card) 100%);
+      border-color: rgba(239, 68, 68, 0.85);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, var(--card) 100%);
+    }
+    .card.sub-match {
+      opacity: 0.78;
+      border-color: #475569;
     }
     .card.wait-card {
-      opacity: 0.78;
+      opacity: 0.58;
     }
-    .card.flipped {
-      border: 2px solid var(--warn);
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
+
+    .rank-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      text-align: center;
     }
+    .rank-1 { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #0f172a; }
+    .rank-2 { background: linear-gradient(90deg, #94a3b8, #e2e8f0); color: #0f172a; }
+    .rank-3 { background: linear-gradient(90deg, #ea580c, #fb923c); color: #0f172a; }
+    .rank-sub { background: #334155; color: #cbd5e1; font-size: 0.68rem; }
 
     .pair-title {
       display: flex;
@@ -141,18 +159,18 @@
     .flip-tag {
       background: var(--warn);
       color: #0f172a;
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 4px;
     }
-    .match-tag {
-      background: rgba(56, 189, 248, 0.22);
+    .reason-tag {
+      background: rgba(56, 189, 248, 0.18);
       color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      font-size: 0.66rem;
-      font-weight: 800;
-      padding: 2px 6px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 2px 5px;
       border-radius: 4px;
     }
 
@@ -160,7 +178,7 @@
       text-align: center;
       padding: 7px 5px;
       border-radius: 7px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 900;
       margin-bottom: 7px;
     }
@@ -178,14 +196,14 @@
       background: rgba(148, 163, 184, 0.14);
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.3);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
     .rates-box {
       background: var(--card-sub);
       border-radius: 6px;
       padding: 5px 7px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       line-height: 1.45;
       color: #cbd5e1;
       margin-bottom: 6px;
@@ -194,48 +212,42 @@
     .oco-box {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .target-row {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 5px 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-    }
-    .target-info {
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
       line-height: 1.25;
-      min-width: 0;
     }
-    .target-label { font-size: 0.63rem; font-weight: 700; }
+    .target-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .target-label { font-size: 0.66rem; font-weight: 800; }
     .tp-label { color: #34d399; }
     .sl-label { color: #f87171; }
+    .pips-badge { font-size: 0.64rem; color: var(--muted); font-weight: 700; }
     .target-val {
-      font-size: 0.85rem;
+      font-size: 1.05rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: #cbd5e1;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
     }
-    .copy-btn {
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      border-radius: 5px;
-      padding: 5px 7px;
-      font-size: 0.67rem;
-      font-weight: 700;
-      white-space: nowrap;
-      flex-shrink: 0;
+    .val-tail {
+      color: #fef08a;
+      font-size: 1.18rem;
+      font-weight: 900;
+      text-decoration: underline;
+      text-decoration-color: rgba(250, 204, 21, 0.5);
     }
-    .copy-btn.copied {
-      background: #10b981;
-      color: #0f172a;
-    }
+
     .wait-msg {
       text-align: center;
       font-size: 0.68rem;
@@ -270,7 +282,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>🔥 4H スーパートレンド + 200EMA (8通貨)</h1>
+      <h1>🏆 4H 1推し〜3推し自動選抜 (ST+200EMA)</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -286,15 +298,14 @@
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>スーパートレンド + 200EMA 設定:</strong><br>
+      <strong>手入力サポート＆自動選抜ルール:</strong><br>
       ATR期間 <input id="atrPeriod" type="number" value="10" />
       倍率 <input id="atrMult" type="number" step="0.1" value="3.0" />
       利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>狙い目条件：</strong>4Hの200EMAと同じ方向にスーパートレンド（緑=買い / 赤=売り）が揃った通貨のみ表示<br>
-        ・<strong>損切り：</strong>スーパートレンドのリボンラインの少し外側（30〜120pips幅に自動調整）<br>
-        ・<strong>利確：</strong>損切り幅 × 1.5倍を自動算出（見送り通貨は200EMAと逆行中のためスルー推奨）
+        ・<strong>手入力のコツ：</strong>利確・損切り価格の<strong>黄色い下3桁</strong>だけをiSPEED FXの価格欄で書き換えると素早く入力できます。<br>
+        ・<strong>エントリー上限：</strong>維持率を守るため、<strong>🥇1推し・🥈2推し（最大でも3推しまで）</strong>に絞って入ってください。
       </div>
     </div>
   </div>
@@ -348,24 +359,11 @@
       if (val && !isFetching) checkAll();
     }
 
-    async function copyPrice(btn, priceStr) {
-      try {
-        await navigator.clipboard.writeText(priceStr);
-      } catch (e) {
-        const ta = document.createElement("textarea");
-        ta.value = priceStr;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      const orig = btn.textContent;
-      btn.textContent = "✅ コピー済";
-      btn.classList.add("copied");
-      setTimeout(() => {
-        btn.textContent = orig;
-        btn.classList.remove("copied");
-      }, 1600);
+    function formatHighlightPrice(priceStr) {
+      if (!priceStr || priceStr.length <= 3) return priceStr;
+      const head = priceStr.slice(0, -3);
+      const tail = priceStr.slice(-3);
+      return `${head}<span class="val-tail">${tail}</span>`;
     }
 
     function calcEma(values, length) {
@@ -425,28 +423,59 @@
         stLine[i] = dir[i] === 1 ? finalLower[i] : finalUpper[i];
       }
 
-      return { dir, stLine };
+      return { dir, stLine, atr };
     }
 
     function analyzePair(pair, bars, period, mult, rrRatio) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
       const ema200Arr = calcEma(closes, 200);
-      const { dir, stLine } = calcSupertrend(bars, period, mult);
+      const { dir, stLine, atr } = calcSupertrend(bars, period, mult);
 
       const last = n - 1;
       const prev = n - 2;
 
       const closeNow = closes[last];
       const emaNow = ema200Arr[last];
+      const atrNow = atr[last] || 0.001;
       const stDirNow = dir[last];
       const stDirPrev = dir[prev];
       const ribbonPrice = stLine[last];
+
+      let barsSinceFlip = 1;
+      for (let i = last - 1; i >= period; i--) {
+        if (dir[i] === stDirNow) {
+          barsSinceFlip++;
+        } else {
+          break;
+        }
+      }
 
       const isGreen = stDirNow === 1;
       const flipped = stDirNow !== stDirPrev;
       const aboveEma = closeNow > emaNow;
       const isMatch = (isGreen && aboveEma) || (!isGreen && !aboveEma);
+      const emaDistAtr = Math.abs(closeNow - emaNow) / atrNow;
+
+      let score = 0;
+      let reasonText = "";
+      if (isMatch) {
+        score += 100;
+        const freshBonus = Math.max(0, 55 - (barsSinceFlip - 1) * 12);
+        score += freshBonus;
+        const distBonus = Math.max(0, 40 - emaDistAtr * 8);
+        score += distBonus;
+
+        if (flipped) {
+          reasonText = "転換直後＆初動";
+        } else if (barsSinceFlip <= 3 && emaDistAtr <= 2.5) {
+          reasonText = "200EMA近く伸びしろ◎";
+        } else if (emaDistAtr <= 2.0) {
+          reasonText = "200EMA付近で好位置";
+        } else {
+          reasonText = `トレンド${barsSinceFlip}本目`;
+        }
+      }
 
       const isJpy = pair.endsWith("/JPY");
       const decimals = isJpy ? 3 : 5;
@@ -482,6 +511,10 @@
         flipped,
         aboveEma,
         isMatch,
+        barsSinceFlip,
+        emaDistAtr: emaDistAtr.toFixed(1),
+        score,
+        reasonText,
         close: closeNow.toFixed(decimals),
         ema200: emaNow.toFixed(decimals),
         ribbon: ribbonPrice.toFixed(decimals),
@@ -529,7 +562,7 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足 スーパートレンド + 200EMA を解析中...";
+      banner.textContent = "4時間足から 1推し〜3推し を自動採点中...";
       grid.innerHTML = "";
 
       const period = Number(document.getElementById("atrPeriod").value) || 10;
@@ -550,24 +583,34 @@
       results.sort((a, b) => {
         if (a.error) return 1;
         if (b.error) return -1;
-        const score = r => (r.isMatch ? 10 : 0) + (r.flipped && r.isMatch ? 20 : 0);
-        return score(b) - score(a);
+        return b.score - a.score;
       });
+
+      let rankCounter = 0;
+      for (const r of results) {
+        if (!r.error && r.isMatch) {
+          rankCounter++;
+          r.rank = rankCounter;
+        } else {
+          r.rank = 0;
+        }
+      }
 
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
       const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
-      const matchList = results.filter(r => !r.error && r.isMatch);
-      const freshMatch = matchList.filter(r => r.flipped);
+      const top3 = results.filter(r => r.rank >= 1 && r.rank <= 3);
 
       if (hasRateLimit) {
         banner.className = "banner alert";
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
-      } else if (freshMatch.length > 0) {
+      } else if (top3.length > 0) {
+        const medals = ["🥇1推し", "🥈2推し", "🥉3推し"];
+        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.isGreen ? "買い" : "売り"})`).join(" / ");
         banner.className = "banner alert";
-        banner.innerHTML = `🔥 転換＆200EMA一致: ${freshMatch.map(f => `${f.jp}(${f.isGreen ? "買い" : "売り"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `${summary}<br><span class="meta">※基本は1推し・2推しのみ推奨（最大3つまで） ｜ ${timeLabel}</span>`;
       } else {
-        banner.innerHTML = `🎯 狙い目（200EMA一致）: <strong>${matchList.length}通貨</strong> ／ ⏸ 様子見: ${8 - matchList.length}通貨<br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `⏸ 現在200EMAと一致する狙い目通貨はありません（様子見推奨）<br><span class="meta">${timeLabel}</span>`;
       }
 
       for (const r of results) {
@@ -580,15 +623,25 @@
             <div class="meta">${shortErr}</div>
           `;
         } else {
-          const cardClass = r.isMatch
-            ? (r.isGreen ? "card buy-match" : "card sell-match") + (r.flipped ? " flipped" : "")
-            : "card wait-card";
+          const isTop3 = r.rank >= 1 && r.rank <= 3;
+          let cardClass = "card wait-card";
+          if (isTop3) {
+            cardClass = `card top-pick ${r.isGreen ? "buy-match" : "sell-match"}`;
+          } else if (r.isMatch) {
+            cardClass = "card sub-match";
+          }
           card.className = cardClass;
+
+          let rankBadge = "";
+          if (r.rank === 1) rankBadge = `<div class="rank-badge rank-1">🥇 1推し（最優先）</div>`;
+          else if (r.rank === 2) rankBadge = `<div class="rank-badge rank-2">🥈 2推し</div>`;
+          else if (r.rank === 3) rankBadge = `<div class="rank-badge rank-3">🥉 3推し</div>`;
+          else if (r.isMatch) rankBadge = `<div class="rank-badge rank-sub">第${r.rank}位（補欠・見送り推奨）</div>`;
 
           let tags = "";
           if (r.isMatch) {
-            tags += `<span class="match-tag">🎯 200EMA一致</span>`;
             if (r.flipped) tags += `<span class="flip-tag">🔄 転換直後</span>`;
+            tags += `<span class="reason-tag">${r.reasonText}</span>`;
           }
 
           let signalHtml = "";
@@ -596,39 +649,39 @@
 
           if (r.isMatch) {
             signalHtml = r.isGreen
-              ? `<div class="signal-box signal-buy">🟢 買い狙い（緑リボン）</div>`
-              : `<div class="signal-box signal-sell">🔴 売り狙い（赤リボン）</div>`;
+              ? `<div class="signal-box signal-buy">🟢 買い（緑リボン）</div>`
+              : `<div class="signal-box signal-sell">🔴 売り（赤リボン）</div>`;
 
             bottomHtml = `
               <div class="oco-box">
                 <div class="target-row">
-                  <div class="target-info">
-                    <span class="target-label tp-label">🎯 利確 (+${r.tpPips}p)</span>
-                    <span class="target-val">${r.tpPrice}</span>
+                  <div class="target-header">
+                    <span class="target-label tp-label">🎯 利確価格</span>
+                    <span class="pips-badge">+${r.tpPips}p</span>
                   </div>
-                  <button class="copy-btn" onclick="copyPrice(this, '${r.tpPrice}')">コピー</button>
+                  <div class="target-val">${formatHighlightPrice(r.tpPrice)}</div>
                 </div>
                 <div class="target-row">
-                  <div class="target-info">
-                    <span class="target-label sl-label">🛑 損切り (-${r.slPips}p)</span>
-                    <span class="target-val">${r.slPrice}</span>
+                  <div class="target-header">
+                    <span class="target-label sl-label">🛑 損切り価格</span>
+                    <span class="pips-badge">-${r.slPips}p</span>
                   </div>
-                  <button class="copy-btn" onclick="copyPrice(this, '${r.slPrice}')">コピー</button>
+                  <div class="target-val">${formatHighlightPrice(r.slPrice)}</div>
                 </div>
               </div>
             `;
           } else {
-            signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（見送り）</div>`;
+            signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（対象外）</div>`;
             bottomHtml = `
               <div class="wait-msg">
-                200EMAは${r.aboveEma ? "上向き" : "下向き"}だが、<br>
-                リボンは${r.isGreen ? "緑(上)" : "赤(下)"}で逆行中
+                200EMA(${r.aboveEma ? "上" : "下"})とリボン(${r.isGreen ? "緑" : "赤"})が逆行中
               </div>
             `;
           }
 
           card.innerHTML = `
             <div>
+              ${rankBadge}
               <div class="pair-title">
                 <span class="pair-en">${r.code}</span>
                 <span class="pair-jp">${r.jp}</span>
@@ -637,7 +690,7 @@
               ${signalHtml}
               <div class="rates-box">
                 現在値: <strong>${r.close}</strong><br>
-                200EMA: ${r.ema200}<br>
+                200EMA: ${r.ema200} (距離 ${r.emaDistAtr}ATR)<br>
                 リボン: ${r.ribbon}
               </div>
             </div>
