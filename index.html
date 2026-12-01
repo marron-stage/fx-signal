@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4時間足 スーパートレンド + 200EMA (1推し〜3推し自動選抜)</title>
+  <title>4時間足 スーパートレンド + 200EMA (適正ロット＆1推し選抜)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -199,6 +199,18 @@
       font-size: 0.76rem;
     }
 
+    .lot-box {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 6px;
+      padding: 5px 7px;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .lot-title { font-size: 0.64rem; color: #7dd3fc; font-weight: 700; }
+    .lot-val { font-size: 0.96rem; font-weight: 900; color: #f8fafc; }
+    .lot-sub { font-size: 0.63rem; color: #cbd5e1; }
+
     .rates-box {
       background: var(--card-sub);
       border-radius: 6px;
@@ -265,14 +277,14 @@
       border-radius: 8px;
       font-size: 0.74rem;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.65;
     }
     .settings input {
       background: var(--card-sub);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 5px;
-      width: 54px;
+      width: 68px;
       padding: 3px 5px;
       margin: 3px 5px 3px 2px;
       font-size: 0.74rem;
@@ -282,7 +294,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>🏆 4H 1推し〜3推し自動選抜 (ST+200EMA)</h1>
+      <h1>🏆 4H 適正ロット＆1推し選抜 (ST+200EMA)</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -298,14 +310,15 @@
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>手入力サポート＆自動選抜ルール:</strong><br>
-      ATR期間 <input id="atrPeriod" type="number" value="10" />
-      倍率 <input id="atrMult" type="number" step="0.1" value="3.0" />
-      利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍
+      <strong>大負け防止・適正ロット＆自動選抜設定:</strong><br>
+      1回の許容損失額 <input id="maxLossJpy" type="number" step="500" value="3000" />円 ／
+      利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍<br>
+      ATR期間 <input id="atrPeriod" type="number" value="10" style="width:48px;" />
+      倍率 <input id="atrMult" type="number" step="0.1" value="3.0" style="width:48px;" />
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>手入力のコツ：</strong>利確・損切り価格の<strong>黄色い下3桁</strong>だけをiSPEED FXの価格欄で書き換えると素早く入力できます。<br>
-        ・<strong>エントリー上限：</strong>維持率を守るため、<strong>🥇1推し・🥈2推し（最大でも3推しまで）</strong>に絞って入ってください。
+        ・<strong>適正ロットの仕組み：</strong>もし損切りになっても損失が「許容損失額（初期値3,000円）」以内に収まる通貨数を自動計算します。<br>
+        ・<strong>大負け防止の鉄則：</strong>エントリーは<strong>🥇1推し・🥈2推し（最大2通貨まで）</strong>に絞り、必ず推奨ロット以下でOCOを入れてください。
       </div>
     </div>
   </div>
@@ -426,7 +439,7 @@
       return { dir, stLine, atr };
     }
 
-    function analyzePair(pair, bars, period, mult, rrRatio) {
+    function analyzePair(pair, bars, period, mult, rrRatio, maxLossJpy, usdJpyRate, audJpyRate) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
       const ema200Arr = calcEma(closes, 200);
@@ -478,6 +491,7 @@
       }
 
       const isJpy = pair.endsWith("/JPY");
+      const isUsd = pair.endsWith("/USD");
       const decimals = isJpy ? 3 : 5;
       const pipUnit = isJpy ? 0.01 : 0.0001;
       const buffer = isJpy ? 0.08 : 0.0008;
@@ -506,6 +520,22 @@
         tpPips = Math.round((dist * rrRatio) / pipUnit);
       }
 
+      // 1万通貨あたりの1pip価値（円換算）
+      let yenPerPipPer10k = 100; // クロス円は1万通貨1pip=100円
+      if (isUsd) {
+        yenPerPipPer10k = usdJpyRate; // ドルストレートは1万通貨1pip=$1=USD/JPY円
+      } else if (pair === "GBP/AUD") {
+        yenPerPipPer10k = audJpyRate; // GBP/AUDは1万通貨1pip=1AUD=AUD/JPY円
+      }
+
+      // 1万通貨あたりの損切り時の損失額（円）
+      const lossPer10k = slPips * yenPerPipPer10k;
+      // 許容損失額に収まる万通貨数（0.1万通貨＝1,000通貨単位で切り捨て）
+      const rawMan = maxLossJpy / Math.max(1, lossPer10k);
+      const recMan = Math.max(0.1, Math.floor(rawMan * 10) / 10);
+      const estLoss = Math.round(recMan * lossPer10k);
+      const estProfit = Math.round(estLoss * rrRatio);
+
       return {
         isGreen,
         flipped,
@@ -521,7 +551,10 @@
         slPrice: slPrice.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
         slPips,
-        tpPips
+        tpPips,
+        recMan: recMan.toFixed(1),
+        estLoss,
+        estProfit
       };
     }
 
@@ -562,21 +595,37 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足から 1推し〜3推し を自動採点中...";
+      banner.textContent = "4時間足から適正ロット＆1推し〜3推しを自動計算中...";
       grid.innerHTML = "";
 
       const period = Number(document.getElementById("atrPeriod").value) || 10;
       const mult = Number(document.getElementById("atrMult").value) || 3.0;
       const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
+      const maxLossJpy = Number(document.getElementById("maxLossJpy").value) || 3000;
+
+      const rawMap = {};
+      for (const item of PAIRS) {
+        try {
+          rawMap[item.code] = await fetch4HourBars(item.code);
+        } catch (err) {
+          rawMap[item.code] = { error: err.message || "取得エラー" };
+        }
+      }
+
+      // 円換算用の現在レートを取得（失敗時は安全側の概算レートを使用）
+      const usdJpyRate = rawMap["USD/JPY"] && rawMap["USD/JPY"].bars
+        ? rawMap["USD/JPY"].bars.slice(-1)[0].close : 155;
+      const audJpyRate = rawMap["AUD/JPY"] && rawMap["AUD/JPY"].bars
+        ? rawMap["AUD/JPY"].bars.slice(-1)[0].close : 100;
 
       const results = [];
       for (const item of PAIRS) {
-        try {
-          const h4Data = await fetch4HourBars(item.code);
-          const analyzed = analyzePair(item.code, h4Data.bars, period, mult, rrRatio);
-          results.push({ ...item, lastTime: h4Data.lastTime, ...analyzed });
-        } catch (err) {
-          results.push({ ...item, error: err.message || "取得エラー" });
+        const fetched = rawMap[item.code];
+        if (fetched.error) {
+          results.push({ ...item, error: fetched.error });
+        } else {
+          const analyzed = analyzePair(item.code, fetched.bars, period, mult, rrRatio, maxLossJpy, usdJpyRate, audJpyRate);
+          results.push({ ...item, lastTime: fetched.lastTime, ...analyzed });
         }
       }
 
@@ -606,9 +655,9 @@
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (top3.length > 0) {
         const medals = ["🥇1推し", "🥈2推し", "🥉3推し"];
-        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.isGreen ? "買い" : "売り"})`).join(" / ");
+        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.recMan}万)`).join(" / ");
         banner.className = "banner alert";
-        banner.innerHTML = `${summary}<br><span class="meta">※基本は1推し・2推しのみ推奨（最大3つまで） ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `${summary}<br><span class="meta">※1トレード損失上限 ${maxLossJpy.toLocaleString()}円設定（基本2通貨まで） ｜ ${timeLabel}</span>`;
       } else {
         banner.innerHTML = `⏸ 現在200EMAと一致する狙い目通貨はありません（様子見推奨）<br><span class="meta">${timeLabel}</span>`;
       }
@@ -653,6 +702,11 @@
               : `<div class="signal-box signal-sell">🔴 売り（赤リボン）</div>`;
 
             bottomHtml = `
+              <div class="lot-box">
+                <div class="lot-title">📦 推奨ロット（上限）</div>
+                <div class="lot-val">${r.recMan} 万通貨</div>
+                <div class="lot-sub">損切 -${r.estLoss.toLocaleString()}円 / 利確 +${r.estProfit.toLocaleString()}円</div>
+              </div>
               <div class="oco-box">
                 <div class="target-row">
                   <div class="target-header">
