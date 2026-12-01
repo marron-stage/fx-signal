@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4時間足 スーパートレンド + 200EMA (適正ロット＆1推し選抜)</title>
+  <title>4時間足 QQE + EMA 適正ロット＆1推し選抜 (8通貨)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -244,7 +244,7 @@
     .target-label { font-size: 0.66rem; font-weight: 800; }
     .tp-label { color: #34d399; }
     .sl-label { color: #f87171; }
-    .pips-badge { font-size: 0.64rem; color: var(--muted); font-weight: 700; }
+    .pips-badge { font-size: 0.72rem; color: #fef08a; font-weight: 800; }
     .target-val {
       font-size: 1.05rem;
       font-weight: 800;
@@ -279,22 +279,22 @@
       color: var(--muted);
       line-height: 1.65;
     }
-    .settings input {
+    .settings input, .settings select {
       background: var(--card-sub);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 5px;
-      width: 68px;
       padding: 3px 5px;
       margin: 3px 5px 3px 2px;
       font-size: 0.74rem;
     }
+    .settings input { width: 64px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🏆 4H 適正ロット＆1推し選抜 (ST+200EMA)</h1>
+      <h1>⚡ 4H QQE + EMA 適正ロット＆1推し選抜</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -310,15 +310,18 @@
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>大負け防止・適正ロット＆自動選抜設定:</strong><br>
+      <strong>4時間足 QQE signals (14, 5, 4.238) ＋ EMAフィルター設定:</strong><br>
       1回の許容損失額 <input id="maxLossJpy" type="number" step="500" value="3000" />円 ／
-      利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍<br>
-      ATR期間 <input id="atrPeriod" type="number" value="10" style="width:48px;" />
-      倍率 <input id="atrMult" type="number" step="0.1" value="3.0" style="width:48px;" />
+      フィルターEMA <select id="emaLen">
+        <option value="200" selected>200EMA（王道・安定）</option>
+        <option value="99">99EMA（反応早め）</option>
+      </select><br>
+      利確目標 <input id="tpPipsSet" type="number" value="50" style="width:52px;" />pips ／
+      損切り基準 <input id="slPipsSet" type="number" value="55" style="width:52px;" />pips
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>適正ロットの仕組み：</strong>もし損切りになっても損失が「許容損失額（初期値3,000円）」以内に収まる通貨数を自動計算します。<br>
-        ・<strong>大負け防止の鉄則：</strong>エントリーは<strong>🥇1推し・🥈2推し（最大2通貨まで）</strong>に絞り、必ず推奨ロット以下でOCOを入れてください。
+        ・<strong>判定ルール：</strong>4時間足の QQE（14, 5, 4.238）が <strong>Long(買い) / Short(売り)</strong> 状態で、かつ指定EMAと同じ方向の通貨だけを抽出します。<br>
+        ・<strong>狭め利確・損切り：</strong>直近の4Hチャート分析に基づき、戻される前に刺さりやすい <strong>+50pips利確 / -55pips損切り</strong>（設定変更可）と推奨ロットを自動算出します。
       </div>
     </div>
   </div>
@@ -388,7 +391,85 @@
       return out;
     }
 
-    function calcSupertrend(bars, period = 10, multiplier = 3.0) {
+    // TradingView QQE signals (14, 5, 4.238) 準拠ロジック
+    function calcQqe(closes, rsiPeriod = 14, sf = 5, qqeFactor = 4.238) {
+      const n = closes.length;
+      const gains = new Array(n).fill(0);
+      const losses = new Array(n).fill(0);
+      for (let i = 1; i < n; i++) {
+        const diff = closes[i] - closes[i - 1];
+        gains[i] = diff > 0 ? diff : 0;
+        losses[i] = diff < 0 ? -diff : 0;
+      }
+
+      // Wilder's Smoothing for RSI
+      const avgGain = new Array(n).fill(0);
+      const avgLoss = new Array(n).fill(0);
+      let sumG = 0, sumL = 0;
+      for (let i = 1; i <= rsiPeriod && i < n; i++) {
+        sumG += gains[i];
+        sumL += losses[i];
+      }
+      avgGain[rsiPeriod] = sumG / rsiPeriod;
+      avgLoss[rsiPeriod] = sumL / rsiPeriod;
+      for (let i = rsiPeriod + 1; i < n; i++) {
+        avgGain[i] = (avgGain[i - 1] * (rsiPeriod - 1) + gains[i]) / rsiPeriod;
+        avgLoss[i] = (avgLoss[i - 1] * (rsiPeriod - 1) + losses[i]) / rsiPeriod;
+      }
+
+      const rsi = new Array(n).fill(50);
+      for (let i = rsiPeriod; i < n; i++) {
+        if (avgLoss[i] === 0) rsi[i] = 100;
+        else {
+          const rs = avgGain[i] / avgLoss[i];
+          rsi[i] = 100 - 100 / (1 + rs);
+        }
+      }
+
+      const rsiMa = calcEma(rsi, sf);
+      const wildersPeriod = rsiPeriod * 2 - 1;
+
+      const trRsi = new Array(n).fill(0);
+      for (let i = 1; i < n; i++) {
+        trRsi[i] = Math.abs(rsiMa[i] - rsiMa[i - 1]);
+      }
+
+      const maAtrRsi = calcEma(trRsi, wildersPeriod);
+      const dar = calcEma(maAtrRsi, wildersPeriod).map(v => v * qqeFactor);
+
+      const longBand = new Array(n).fill(0);
+      const shortBand = new Array(n).fill(0);
+      const trend = new Array(n).fill(1);
+
+      for (let i = 1; i < n; i++) {
+        const newLongBand = rsiMa[i] - dar[i];
+        const newShortBand = rsiMa[i] + dar[i];
+
+        if (rsiMa[i - 1] > longBand[i - 1] && rsiMa[i] > longBand[i - 1]) {
+          longBand[i] = Math.max(longBand[i - 1], newLongBand);
+        } else {
+          longBand[i] = newLongBand;
+        }
+
+        if (rsiMa[i - 1] < shortBand[i - 1] && rsiMa[i] < shortBand[i - 1]) {
+          shortBand[i] = Math.min(shortBand[i - 1], newShortBand);
+        } else {
+          shortBand[i] = newShortBand;
+        }
+
+        if (rsiMa[i] > shortBand[i - 1] && rsiMa[i - 1] <= shortBand[i - 1]) {
+          trend[i] = 1;
+        } else if (rsiMa[i] < longBand[i - 1] && rsiMa[i - 1] >= longBand[i - 1]) {
+          trend[i] = -1;
+        } else {
+          trend[i] = trend[i - 1];
+        }
+      }
+
+      return { trend, rsiMa };
+    }
+
+    function calcAtr(bars, period = 14) {
       const n = bars.length;
       const tr = new Array(n).fill(0);
       tr[0] = bars[0].high - bars[0].low;
@@ -398,95 +479,59 @@
         const lc = Math.abs(bars[i].low - bars[i - 1].close);
         tr[i] = Math.max(hl, hc, lc);
       }
-
-      const atr = new Array(n).fill(0);
-      let sum = 0;
-      for (let i = 0; i < Math.min(period, n); i++) sum += tr[i];
-      atr[Math.min(period - 1, n - 1)] = sum / period;
-      for (let i = period; i < n; i++) {
-        atr[i] = (atr[i - 1] * (period - 1) + tr[i]) / period;
-      }
-
-      const finalUpper = new Array(n).fill(0);
-      const finalLower = new Array(n).fill(0);
-      const dir = new Array(n).fill(1);
-      const stLine = new Array(n).fill(0);
-
-      for (let i = period; i < n; i++) {
-        const hl2 = (bars[i].high + bars[i].low) / 2;
-        const basicUpper = hl2 + multiplier * atr[i];
-        const basicLower = hl2 - multiplier * atr[i];
-
-        if (i === period) {
-          finalUpper[i] = basicUpper;
-          finalLower[i] = basicLower;
-          dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
-        } else {
-          finalUpper[i] = (basicUpper < finalUpper[i - 1] || bars[i - 1].close > finalUpper[i - 1])
-            ? basicUpper : finalUpper[i - 1];
-          finalLower[i] = (basicLower > finalLower[i - 1] || bars[i - 1].close < finalLower[i - 1])
-            ? basicLower : finalLower[i - 1];
-
-          if (dir[i - 1] === 1) {
-            dir[i] = bars[i].close < finalLower[i] ? -1 : 1;
-          } else {
-            dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
-          }
-        }
-        stLine[i] = dir[i] === 1 ? finalLower[i] : finalUpper[i];
-      }
-
-      return { dir, stLine, atr };
+      return calcEma(tr, period);
     }
 
-    function analyzePair(pair, bars, period, mult, rrRatio, maxLossJpy, usdJpyRate, audJpyRate) {
+    function analyzePair(pair, bars, emaLen, tpPipsBase, slPipsBase, maxLossJpy, usdJpyRate, audJpyRate) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
-      const ema200Arr = calcEma(closes, 200);
-      const { dir, stLine, atr } = calcSupertrend(bars, period, mult);
+      const emaArr = calcEma(closes, emaLen);
+      const atrArr = calcAtr(bars, 14);
+      const { trend, rsiMa } = calcQqe(closes, 14, 5, 4.238);
 
       const last = n - 1;
       const prev = n - 2;
 
       const closeNow = closes[last];
-      const emaNow = ema200Arr[last];
-      const atrNow = atr[last] || 0.001;
-      const stDirNow = dir[last];
-      const stDirPrev = dir[prev];
-      const ribbonPrice = stLine[last];
+      const emaNow = emaArr[last];
+      const atrNow = atrArr[last] || 0.001;
+      const qqeDirNow = trend[last];
+      const qqeDirPrev = trend[prev];
 
       let barsSinceFlip = 1;
-      for (let i = last - 1; i >= period; i--) {
-        if (dir[i] === stDirNow) {
+      for (let i = last - 1; i >= 1; i--) {
+        if (trend[i] === qqeDirNow) {
           barsSinceFlip++;
         } else {
           break;
         }
       }
 
-      const isGreen = stDirNow === 1;
-      const flipped = stDirNow !== stDirPrev;
+      const isLong = qqeDirNow === 1;
+      const flipped = qqeDirNow !== qqeDirPrev;
       const aboveEma = closeNow > emaNow;
-      const isMatch = (isGreen && aboveEma) || (!isGreen && !aboveEma);
+      const isMatch = (isLong && aboveEma) || (!isLong && !aboveEma);
       const emaDistAtr = Math.abs(closeNow - emaNow) / atrNow;
 
       let score = 0;
       let reasonText = "";
       if (isMatch) {
         score += 100;
-        const freshBonus = Math.max(0, 55 - (barsSinceFlip - 1) * 12);
+        // QQE転換直後（1〜3本目）を高く評価
+        const freshBonus = Math.max(0, 60 - (barsSinceFlip - 1) * 14);
         score += freshBonus;
+        // EMAから離れすぎていない（初動・押し目）を高く評価
         const distBonus = Math.max(0, 40 - emaDistAtr * 8);
         score += distBonus;
 
         if (flipped) {
-          reasonText = "転換直後＆初動";
+          reasonText = "QQE転換直後🔥";
         } else if (barsSinceFlip <= 3 && emaDistAtr <= 2.5) {
-          reasonText = "200EMA近く伸びしろ◎";
+          reasonText = "初動＆EMA近く◎";
         } else if (emaDistAtr <= 2.0) {
-          reasonText = "200EMA付近で好位置";
+          reasonText = "EMA付近で伸びしろ◎";
         } else {
-          reasonText = `トレンド${barsSinceFlip}本目`;
+          reasonText = `QQE継続${barsSinceFlip}本目`;
         }
       }
 
@@ -494,60 +539,43 @@
       const isUsd = pair.endsWith("/USD");
       const decimals = isJpy ? 3 : 5;
       const pipUnit = isJpy ? 0.01 : 0.0001;
-      const buffer = isJpy ? 0.08 : 0.0008;
-      const minSlDist = isJpy ? 0.30 : 0.0030;
-      const maxSlDist = isJpy ? 1.20 : 0.0120;
 
-      let slPrice = 0, tpPrice = 0, slPips = 0, tpPips = 0;
+      // ボラティリティが高いポンド系などは少しだけ幅を自動補正
+      const volFactor = (pair === "GBP/JPY" || pair === "GBP/AUD") ? 1.2 : 1.0;
+      const tpPips = Math.round(tpPipsBase * volFactor);
+      const slPips = Math.round(slPipsBase * volFactor);
 
-      if (isGreen) {
-        let rawSl = ribbonPrice - buffer;
-        let dist = closeNow - rawSl;
-        if (dist < minSlDist) dist = minSlDist;
-        if (dist > maxSlDist) dist = maxSlDist;
-        slPrice = closeNow - dist;
-        tpPrice = closeNow + dist * rrRatio;
-        slPips = Math.round(dist / pipUnit);
-        tpPips = Math.round((dist * rrRatio) / pipUnit);
-      } else {
-        let rawSl = ribbonPrice + buffer;
-        let dist = rawSl - closeNow;
-        if (dist < minSlDist) dist = minSlDist;
-        if (dist > maxSlDist) dist = maxSlDist;
-        slPrice = closeNow + dist;
-        tpPrice = closeNow - dist * rrRatio;
-        slPips = Math.round(dist / pipUnit);
-        tpPips = Math.round((dist * rrRatio) / pipUnit);
-      }
+      const tpDist = tpPips * pipUnit;
+      const slDist = slPips * pipUnit;
 
-      // 1万通貨あたりの1pip価値（円換算）
-      let yenPerPipPer10k = 100; // クロス円は1万通貨1pip=100円
+      const tpPrice = isLong ? closeNow + tpDist : closeNow - tpDist;
+      const slPrice = isLong ? closeNow - slDist : closeNow + slDist;
+
+      let yenPerPipPer10k = 100;
       if (isUsd) {
-        yenPerPipPer10k = usdJpyRate; // ドルストレートは1万通貨1pip=$1=USD/JPY円
+        yenPerPipPer10k = usdJpyRate;
       } else if (pair === "GBP/AUD") {
-        yenPerPipPer10k = audJpyRate; // GBP/AUDは1万通貨1pip=1AUD=AUD/JPY円
+        yenPerPipPer10k = audJpyRate;
       }
 
-      // 1万通貨あたりの損切り時の損失額（円）
       const lossPer10k = slPips * yenPerPipPer10k;
-      // 許容損失額に収まる万通貨数（0.1万通貨＝1,000通貨単位で切り捨て）
       const rawMan = maxLossJpy / Math.max(1, lossPer10k);
       const recMan = Math.max(0.1, Math.floor(rawMan * 10) / 10);
       const estLoss = Math.round(recMan * lossPer10k);
-      const estProfit = Math.round(estLoss * rrRatio);
+      const estProfit = Math.round(recMan * tpPips * yenPerPipPer10k);
 
       return {
-        isGreen,
+        isLong,
         flipped,
         aboveEma,
         isMatch,
         barsSinceFlip,
         emaDistAtr: emaDistAtr.toFixed(1),
+        rsiVal: rsiMa[last].toFixed(1),
         score,
         reasonText,
         close: closeNow.toFixed(decimals),
-        ema200: emaNow.toFixed(decimals),
-        ribbon: ribbonPrice.toFixed(decimals),
+        emaVal: emaNow.toFixed(decimals),
         slPrice: slPrice.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
         slPips,
@@ -595,12 +623,12 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足から適正ロット＆1推し〜3推しを自動計算中...";
+      banner.textContent = "4時間足 QQE + EMA から適正ロット＆1推し〜3推しを計算中...";
       grid.innerHTML = "";
 
-      const period = Number(document.getElementById("atrPeriod").value) || 10;
-      const mult = Number(document.getElementById("atrMult").value) || 3.0;
-      const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
+      const emaLen = Number(document.getElementById("emaLen").value) || 200;
+      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 50;
+      const slPipsBase = Number(document.getElementById("slPipsSet").value) || 55;
       const maxLossJpy = Number(document.getElementById("maxLossJpy").value) || 3000;
 
       const rawMap = {};
@@ -612,11 +640,10 @@
         }
       }
 
-      // 円換算用の現在レートを取得（失敗時は安全側の概算レートを使用）
       const usdJpyRate = rawMap["USD/JPY"] && rawMap["USD/JPY"].bars
-        ? rawMap["USD/JPY"].bars.slice(-1)[0].close : 155;
+        ? rawMap["USD/JPY"].bars.slice(-1)[0].close : 160;
       const audJpyRate = rawMap["AUD/JPY"] && rawMap["AUD/JPY"].bars
-        ? rawMap["AUD/JPY"].bars.slice(-1)[0].close : 100;
+        ? rawMap["AUD/JPY"].bars.slice(-1)[0].close : 103;
 
       const results = [];
       for (const item of PAIRS) {
@@ -624,7 +651,7 @@
         if (fetched.error) {
           results.push({ ...item, error: fetched.error });
         } else {
-          const analyzed = analyzePair(item.code, fetched.bars, period, mult, rrRatio, maxLossJpy, usdJpyRate, audJpyRate);
+          const analyzed = analyzePair(item.code, fetched.bars, emaLen, tpPipsBase, slPipsBase, maxLossJpy, usdJpyRate, audJpyRate);
           results.push({ ...item, lastTime: fetched.lastTime, ...analyzed });
         }
       }
@@ -655,11 +682,11 @@
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (top3.length > 0) {
         const medals = ["🥇1推し", "🥈2推し", "🥉3推し"];
-        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.recMan}万)`).join(" / ");
+        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.isLong ? "Long" : "Short"}・${t.recMan}万)`).join(" / ");
         banner.className = "banner alert";
-        banner.innerHTML = `${summary}<br><span class="meta">※1トレード損失上限 ${maxLossJpy.toLocaleString()}円設定（基本2通貨まで） ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `${summary}<br><span class="meta">※QQE + ${emaLen}EMA一致（損失上限 ${maxLossJpy.toLocaleString()}円設定） ｜ ${timeLabel}</span>`;
       } else {
-        banner.innerHTML = `⏸ 現在200EMAと一致する狙い目通貨はありません（様子見推奨）<br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `⏸ 現在 QQE と ${emaLen}EMA が一致する通貨はありません（様子見推奨）<br><span class="meta">${timeLabel}</span>`;
       }
 
       for (const r of results) {
@@ -675,7 +702,7 @@
           const isTop3 = r.rank >= 1 && r.rank <= 3;
           let cardClass = "card wait-card";
           if (isTop3) {
-            cardClass = `card top-pick ${r.isGreen ? "buy-match" : "sell-match"}`;
+            cardClass = `card top-pick ${r.isLong ? "buy-match" : "sell-match"}`;
           } else if (r.isMatch) {
             cardClass = "card sub-match";
           }
@@ -689,7 +716,7 @@
 
           let tags = "";
           if (r.isMatch) {
-            if (r.flipped) tags += `<span class="flip-tag">🔄 転換直後</span>`;
+            if (r.flipped) tags += `<span class="flip-tag">🔄 QQE転換直後</span>`;
             tags += `<span class="reason-tag">${r.reasonText}</span>`;
           }
 
@@ -697,9 +724,9 @@
           let bottomHtml = "";
 
           if (r.isMatch) {
-            signalHtml = r.isGreen
-              ? `<div class="signal-box signal-buy">🟢 買い（緑リボン）</div>`
-              : `<div class="signal-box signal-sell">🔴 売り（赤リボン）</div>`;
+            signalHtml = r.isLong
+              ? `<div class="signal-box signal-buy">🟢 Long（買いサイン）</div>`
+              : `<div class="signal-box signal-sell">🔴 Short（売りサイン）</div>`;
 
             bottomHtml = `
               <div class="lot-box">
@@ -710,14 +737,14 @@
               <div class="oco-box">
                 <div class="target-row">
                   <div class="target-header">
-                    <span class="target-label tp-label">🎯 利確価格</span>
+                    <span class="target-label tp-label">🎯 利確目安</span>
                     <span class="pips-badge">+${r.tpPips}p</span>
                   </div>
                   <div class="target-val">${formatHighlightPrice(r.tpPrice)}</div>
                 </div>
                 <div class="target-row">
                   <div class="target-header">
-                    <span class="target-label sl-label">🛑 損切り価格</span>
+                    <span class="target-label sl-label">🛑 損切り目安</span>
                     <span class="pips-badge">-${r.slPips}p</span>
                   </div>
                   <div class="target-val">${formatHighlightPrice(r.slPrice)}</div>
@@ -728,7 +755,7 @@
             signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（対象外）</div>`;
             bottomHtml = `
               <div class="wait-msg">
-                200EMA(${r.aboveEma ? "上" : "下"})とリボン(${r.isGreen ? "緑" : "赤"})が逆行中
+                ${emaLen}EMA(${r.aboveEma ? "上" : "下"})とQQE(${r.isLong ? "Long" : "Short"})が逆行中
               </div>
             `;
           }
@@ -744,8 +771,8 @@
               ${signalHtml}
               <div class="rates-box">
                 現在値: <strong>${r.close}</strong><br>
-                200EMA: ${r.ema200} (距離 ${r.emaDistAtr}ATR)<br>
-                リボン: ${r.ribbon}
+                ${emaLen}EMA: ${r.emaVal} (距離 ${r.emaDistAtr}ATR)<br>
+                QQE状態: ${r.isLong ? "Long" : "Short"} (${r.barsSinceFlip}本目)
               </div>
             </div>
             ${bottomHtml}
