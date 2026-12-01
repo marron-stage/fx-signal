@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4時間足 QQE シグナル + OCO目安 (8通貨)</title>
+  <title>4時間足 スーパートレンド + 200EMA (8通貨)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -25,7 +25,7 @@
       background: var(--bg);
       color: var(--text);
     }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 940px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
@@ -34,17 +34,7 @@
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    h1 { font-size: 1.02rem; margin: 0; }
-    .header-btns { display: flex; gap: 6px; align-items: center; }
-    .nav-link {
-      background: #334155;
-      color: #e2e8f0;
-      text-decoration: none;
-      padding: 6px 9px;
-      border-radius: 7px;
-      font-size: 0.75rem;
-      font-weight: 600;
-    }
+    h1 { font-size: 1.0rem; margin: 0; }
     .api-bar {
       display: flex;
       gap: 6px;
@@ -117,17 +107,20 @@
       justify-content: space-between;
       min-width: 0;
     }
-    .card.buy-card {
-      border-color: rgba(16, 185, 129, 0.45);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--card) 100%);
+    .card.buy-match {
+      border: 1.5px solid rgba(16, 185, 129, 0.7);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, var(--card) 100%);
     }
-    .card.sell-card {
-      border-color: rgba(239, 68, 68, 0.45);
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, var(--card) 100%);
+    .card.sell-match {
+      border: 1.5px solid rgba(239, 68, 68, 0.7);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.11) 0%, var(--card) 100%);
+    }
+    .card.wait-card {
+      opacity: 0.78;
     }
     .card.flipped {
       border: 2px solid var(--warn);
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.28);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
     }
 
     .pair-title {
@@ -139,26 +132,37 @@
     .pair-en { font-size: 0.96rem; font-weight: 800; }
     .pair-jp { font-size: 0.73rem; color: #cbd5e1; font-weight: 600; margin-top: 1px; }
 
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
     .flip-tag {
-      display: inline-block;
       background: var(--warn);
       color: #0f172a;
-      font-size: 0.67rem;
+      font-size: 0.66rem;
       font-weight: 800;
       padding: 2px 6px;
       border-radius: 4px;
-      margin-bottom: 6px;
-      width: fit-content;
+    }
+    .match-tag {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
     }
 
     .signal-box {
       text-align: center;
-      padding: 8px 6px;
+      padding: 7px 5px;
       border-radius: 7px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 900;
       margin-bottom: 7px;
-      letter-spacing: 0.02em;
     }
     .signal-buy {
       background: rgba(16, 185, 129, 0.22);
@@ -170,12 +174,18 @@
       color: #f87171;
       border: 1px solid rgba(239, 68, 68, 0.5);
     }
+    .signal-wait {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      font-size: 0.78rem;
+    }
 
     .rates-box {
       background: var(--card-sub);
       border-radius: 6px;
       padding: 5px 7px;
-      font-size: 0.71rem;
+      font-size: 0.7rem;
       line-height: 1.45;
       color: #cbd5e1;
       margin-bottom: 6px;
@@ -187,7 +197,7 @@
       gap: 5px;
     }
     .target-row {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 5px 6px;
@@ -202,10 +212,7 @@
       line-height: 1.25;
       min-width: 0;
     }
-    .target-label {
-      font-size: 0.63rem;
-      font-weight: 700;
-    }
+    .target-label { font-size: 0.63rem; font-weight: 700; }
     .tp-label { color: #34d399; }
     .sl-label { color: #f87171; }
     .target-val {
@@ -229,6 +236,15 @@
       background: #10b981;
       color: #0f172a;
     }
+    .wait-msg {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--muted);
+      padding: 8px 4px;
+      background: rgba(15, 23, 42, 0.45);
+      border-radius: 6px;
+      line-height: 1.35;
+    }
 
     .settings {
       margin-top: 16px;
@@ -244,7 +260,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 5px;
-      width: 58px;
+      width: 54px;
       padding: 3px 5px;
       margin: 3px 5px 3px 2px;
       font-size: 0.74rem;
@@ -254,11 +270,8 @@
 <body>
   <div class="container">
     <header>
-      <h1>🕓 4時間足 QQE + OCO目安 (8通貨)</h1>
-      <div class="header-btns">
-        <a href="./index.html" class="nav-link">📊 日足へ</a>
-        <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
-      </div>
+      <h1>🔥 4H スーパートレンド + 200EMA (8通貨)</h1>
+      <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
     <div class="api-bar">
@@ -273,14 +286,15 @@
     <div id="cards" class="grid"></div>
 
     <div class="settings">
-      <strong>4時間足 QQE・OCO設定:</strong><br>
+      <strong>スーパートレンド + 200EMA 設定:</strong><br>
+      ATR期間 <input id="atrPeriod" type="number" value="10" />
+      倍率 <input id="atrMult" type="number" step="0.1" value="3.0" />
       利確倍率 <input id="rrRatio" type="number" step="0.1" value="1.5" />倍
-      ／ Fast <input id="fastParam" type="number" step="0.0001" value="2.6180" />
-      Slow <input id="slowParam" type="number" step="0.0001" value="4.2360" />
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>損切り：</strong>直近6本（24時間）の安値/高値の10pips外側（30〜120pips幅に自動調整）<br>
-        ・<strong>利確：</strong>損切り幅 × 倍率の値段を自動表示（反対シグナル転換まで伸ばす運用も可）
+        ・<strong>狙い目条件：</strong>4Hの200EMAと同じ方向にスーパートレンド（緑=買い / 赤=売り）が揃った通貨のみ表示<br>
+        ・<strong>損切り：</strong>スーパートレンドのリボンラインの少し外側（30〜120pips幅に自動調整）<br>
+        ・<strong>利確：</strong>損切り幅 × 1.5倍を自動算出（見送り通貨は200EMAと逆行中のためスルー推奨）
       </div>
     </div>
   </div>
@@ -354,31 +368,7 @@
       }, 1600);
     }
 
-    function pineRsi(closes, length) {
-      const n = closes.length;
-      const rsi = new Array(n).fill(50);
-      if (n <= length) return rsi;
-      let gainSum = 0, lossSum = 0;
-      for (let i = 1; i <= length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff > 0) gainSum += diff;
-        else lossSum -= diff;
-      }
-      let avgGain = gainSum / length;
-      let avgLoss = lossSum / length;
-      rsi[length] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
-      for (let i = length + 1; i < n; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const g = diff > 0 ? diff : 0;
-        const l = diff < 0 ? -diff : 0;
-        avgGain = (avgGain * (length - 1) + g) / length;
-        avgLoss = (avgLoss * (length - 1) + l) / length;
-        rsi[i] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
-      }
-      return rsi;
-    }
-
-    function pineEma(values, length) {
+    function calcEma(values, length) {
       const k = 2 / (length + 1);
       const out = [values[0]];
       for (let i = 1; i < values.length; i++) {
@@ -387,75 +377,91 @@
       return out;
     }
 
-    function wima(values, length) {
-      const out = new Array(values.length).fill(0);
-      out[0] = values[0] / length;
-      for (let i = 1; i < values.length; i++) {
-        out[i] = (values[i] + out[i - 1] * (length - 1)) / length;
+    function calcSupertrend(bars, period = 10, multiplier = 3.0) {
+      const n = bars.length;
+      const tr = new Array(n).fill(0);
+      tr[0] = bars[0].high - bars[0].low;
+      for (let i = 1; i < n; i++) {
+        const hl = bars[i].high - bars[i].low;
+        const hc = Math.abs(bars[i].high - bars[i - 1].close);
+        const lc = Math.abs(bars[i].low - bars[i - 1].close);
+        tr[i] = Math.max(hl, hc, lc);
       }
-      return out;
+
+      // Wilder's RMA for ATR (TradingView標準)
+      const atr = new Array(n).fill(0);
+      let sum = 0;
+      for (let i = 0; i < Math.min(period, n); i++) sum += tr[i];
+      atr[Math.min(period - 1, n - 1)] = sum / period;
+      for (let i = period; i < n; i++) {
+        atr[i] = (atr[i - 1] * (period - 1) + tr[i]) / period;
+      }
+
+      const finalUpper = new Array(n).fill(0);
+      const finalLower = new Array(n).fill(0);
+      const dir = new Array(n).fill(1); // 1 = 緑(上昇), -1 = 赤(下降)
+      const stLine = new Array(n).fill(0);
+
+      for (let i = period; i < n; i++) {
+        const hl2 = (bars[i].high + bars[i].low) / 2;
+        const basicUpper = hl2 + multiplier * atr[i];
+        const basicLower = hl2 - multiplier * atr[i];
+
+        if (i === period) {
+          finalUpper[i] = basicUpper;
+          finalLower[i] = basicLower;
+          dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
+        } else {
+          finalUpper[i] = (basicUpper < finalUpper[i - 1] || bars[i - 1].close > finalUpper[i - 1])
+            ? basicUpper : finalUpper[i - 1];
+          finalLower[i] = (basicLower > finalLower[i - 1] || bars[i - 1].close < finalLower[i - 1])
+            ? basicLower : finalLower[i - 1];
+
+          if (dir[i - 1] === 1) {
+            dir[i] = bars[i].close < finalLower[i] ? -1 : 1;
+          } else {
+            dir[i] = bars[i].close > finalUpper[i] ? 1 : -1;
+          }
+        }
+        stLine[i] = dir[i] === 1 ? finalLower[i] : finalUpper[i];
+      }
+
+      return { dir, stLine };
     }
 
-    function analyzeQQE4H(pair, bars, fast = 2.618, slow = 4.236, rrRatio = 1.5) {
+    function analyzePair(pair, bars, period, mult, rrRatio) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
-      const rawRsi = pineRsi(closes, 14);
-      const rsIndex = pineEma(rawRsi, 2);
-      const tr = new Array(n).fill(0);
-      for (let i = 1; i < n; i++) {
-        const th = rsIndex[i - 1] > rsIndex[i] ? rsIndex[i - 1] : rsIndex[i];
-        const tl = rsIndex[i - 1] < rsIndex[i] ? rsIndex[i - 1] : rsIndex[i];
-        tr[i] = th - tl;
-      }
-      const atrRsi = wima(tr, 14);
-      const smoothedAtrRsi = wima(atrRsi, 14);
-      const deltaFast = smoothedAtrRsi.map(v => v * fast);
-      const deltaSlow = smoothedAtrRsi.map(v => v * slow);
+      const ema200Arr = calcEma(closes, 200);
+      const { dir, stLine } = calcSupertrend(bars, period, mult);
 
-      const longband = new Array(n).fill(0), shortband = new Array(n).fill(0), trend = new Array(n).fill(1), fastTL = new Array(n).fill(0);
-      const longband1 = new Array(n).fill(0), shortband1 = new Array(n).fill(0), trend1 = new Array(n).fill(1), slowTL = new Array(n).fill(0);
+      const last = n - 1;
+      const prev = n - 2;
 
-      for (let i = 1; i < n; i++) {
-        const newShort = rsIndex[i] + deltaFast[i];
-        const newLong = rsIndex[i] - deltaFast[i];
-        longband[i] = (rsIndex[i - 1] > longband[i - 1] && rsIndex[i] > longband[i - 1]) ? Math.max(longband[i - 1], newLong) : newLong;
-        shortband[i] = (rsIndex[i - 1] < shortband[i - 1] && rsIndex[i] < shortband[i - 1]) ? Math.min(shortband[i - 1], newShort) : newShort;
-        const crossUpFast = rsIndex[i - 1] <= shortband[i - 1] && rsIndex[i] > shortband[i - 1];
-        const crossDownFast = longband[i - 1] <= rsIndex[i - 1] && longband[i - 1] > rsIndex[i];
-        trend[i] = crossUpFast ? 1 : (crossDownFast ? -1 : trend[i - 1]);
-        fastTL[i] = trend[i] === 1 ? longband[i] : shortband[i];
+      const closeNow = closes[last];
+      const emaNow = ema200Arr[last];
+      const stDirNow = dir[last]; // 1: 緑(買い), -1: 赤(売り)
+      const stDirPrev = dir[prev];
+      const ribbonPrice = stLine[last];
 
-        const newShort1 = rsIndex[i] + deltaSlow[i];
-        const newLong1 = rsIndex[i] - deltaSlow[i];
-        longband1[i] = (rsIndex[i - 1] > longband1[i - 1] && rsIndex[i] > longband1[i - 1]) ? Math.max(longband1[i - 1], newLong1) : newLong1;
-        shortband1[i] = (rsIndex[i - 1] < shortband1[i - 1] && rsIndex[i] < shortband1[i - 1]) ? Math.min(shortband1[i - 1], newShort1) : newShort1;
-        const crossUpSlow = rsIndex[i - 1] <= shortband1[i - 1] && rsIndex[i] > shortband1[i - 1];
-        const crossDownSlow = longband1[i - 1] <= rsIndex[i - 1] && longband1[i - 1] > rsIndex[i];
-        trend1[i] = crossUpSlow ? 1 : (crossDownSlow ? -1 : trend1[i - 1]);
-        slowTL[i] = trend1[i] === 1 ? longband1[i] : shortband1[i];
-      }
+      const isGreen = stDirNow === 1;
+      const flipped = stDirNow !== stDirPrev;
+      const aboveEma = closeNow > emaNow;
 
-      const last = n - 1, prev = n - 2;
-      const isBuyNow = fastTL[last] > slowTL[last];
-      const wasBuyPrev = fastTL[prev] > slowTL[prev];
+      // 200EMAとスーパートレンドの向きが一致しているか
+      const isMatch = (isGreen && aboveEma) || (!isGreen && !aboveEma);
 
-      // 4時間足用 OCO計算（直近6本＝24時間の安値/高値の10pips外側、30〜120pips幅）
       const isJpy = pair.endsWith("/JPY");
       const decimals = isJpy ? 3 : 5;
       const pipUnit = isJpy ? 0.01 : 0.0001;
-      const buffer = isJpy ? 0.10 : 0.0010;
-      const minSlDist = isJpy ? 0.30 : 0.0030;
-      const maxSlDist = isJpy ? 1.20 : 0.0120;
-
-      const recentSlice = bars.slice(-6);
-      const recentLow = Math.min(...recentSlice.map(b => b.low));
-      const recentHigh = Math.max(...recentSlice.map(b => b.high));
-      const closeNow = closes[last];
+      const buffer = isJpy ? 0.08 : 0.0008;    // リボンラインの8pips外側
+      const minSlDist = isJpy ? 0.30 : 0.0030; // 最低30pips
+      const maxSlDist = isJpy ? 1.20 : 0.0120; // 最大120pips
 
       let slPrice = 0, tpPrice = 0, slPips = 0, tpPips = 0;
 
-      if (isBuyNow) {
-        let rawSl = recentLow - buffer;
+      if (isGreen) {
+        let rawSl = ribbonPrice - buffer;
         let dist = closeNow - rawSl;
         if (dist < minSlDist) dist = minSlDist;
         if (dist > maxSlDist) dist = maxSlDist;
@@ -464,7 +470,7 @@
         slPips = Math.round(dist / pipUnit);
         tpPips = Math.round((dist * rrRatio) / pipUnit);
       } else {
-        let rawSl = recentHigh + buffer;
+        let rawSl = ribbonPrice + buffer;
         let dist = rawSl - closeNow;
         if (dist < minSlDist) dist = minSlDist;
         if (dist > maxSlDist) dist = maxSlDist;
@@ -475,11 +481,13 @@
       }
 
       return {
-        isBuy: isBuyNow,
-        flipped: isBuyNow !== wasBuyPrev,
+        isGreen,
+        flipped,
+        aboveEma,
+        isMatch,
         close: closeNow.toFixed(decimals),
-        greenFast: fastTL[last].toFixed(2),
-        redSlow: slowTL[last].toFixed(2),
+        ema200: emaNow.toFixed(decimals),
+        ribbon: ribbonPrice.toFixed(decimals),
         slPrice: slPrice.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
         slPips,
@@ -488,7 +496,7 @@
     }
 
     async function fetch4HourBars(pair) {
-      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=4h&outputsize=120&apikey=${encodeURIComponent(apiKey)}`;
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=4h&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       if (data.status === "error" || !data.values) {
@@ -524,45 +532,46 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足 QQEシグナル(8通貨)を取得中...";
+      banner.textContent = "4時間足 スーパートレンド + 200EMA を解析中...";
       grid.innerHTML = "";
 
-      const fast = Number(document.getElementById("fastParam").value) || 2.618;
-      const slow = Number(document.getElementById("slowParam").value) || 4.236;
+      const period = Number(document.getElementById("atrPeriod").value) || 10;
+      const mult = Number(document.getElementById("atrMult").value) || 3.0;
       const rrRatio = Number(document.getElementById("rrRatio").value) || 1.5;
 
       const results = [];
       for (const item of PAIRS) {
         try {
           const h4Data = await fetch4HourBars(item.code);
-          const analyzed = analyzeQQE4H(item.code, h4Data.bars, fast, slow, rrRatio);
+          const analyzed = analyzePair(item.code, h4Data.bars, period, mult, rrRatio);
           results.push({ ...item, lastTime: h4Data.lastTime, ...analyzed });
         } catch (err) {
           results.push({ ...item, error: err.message || "取得エラー" });
         }
       }
 
+      // 「転換＋一致」＞「一致（狙い目）」＞「様子見」の順に並べる
       results.sort((a, b) => {
         if (a.error) return 1;
         if (b.error) return -1;
-        return (b.flipped ? 10 : 0) - (a.flipped ? 10 : 0);
+        const score = r => (r.isMatch ? 10 : 0) + (r.flipped && r.isMatch ? 20 : 0);
+        return score(b) - score(a);
       });
 
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
       const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
-      const flippedList = results.filter(r => !r.error && r.flipped);
+      const matchList = results.filter(r => !r.error && r.isMatch);
+      const freshMatch = matchList.filter(r => r.flipped);
 
       if (hasRateLimit) {
         banner.className = "banner alert";
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
-      } else if (flippedList.length > 0) {
+      } else if (freshMatch.length > 0) {
         banner.className = "banner alert";
-        banner.innerHTML = `🔄 4Hシグナル転換: ${flippedList.map(f => `${f.jp}(${f.isBuy ? "BUY" : "SELL"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `🔥 転換＆200EMA一致: ${freshMatch.map(f => `${f.jp}(${f.isGreen ? "買い" : "売り"})`).join(" / ")}<br><span class="meta">${timeLabel}</span>`;
       } else {
-        const buyCount = results.filter(r => !r.error && r.isBuy).length;
-        const sellCount = results.filter(r => !r.error && !r.isBuy).length;
-        banner.innerHTML = `<span style="color:#34d399;">▲ BUY: ${buyCount}通貨</span> ／ <span style="color:#f87171;">▼ SELL: ${sellCount}通貨</span><br><span class="meta">${timeLabel}</span>`;
+        banner.innerHTML = `🎯 狙い目（200EMA一致）: <strong>${matchList.length}通貨</strong> ／ ⏸ 様子見: ${8 - matchList.length}通貨<br><span class="meta">${timeLabel}</span>`;
       }
 
       for (const r of results) {
@@ -575,38 +584,68 @@
             <div class="meta">${shortErr}</div>
           `;
         } else {
-          card.className = `card ${r.isBuy ? "buy-card" : "sell-card"}${r.flipped ? " flipped" : ""}`;
+          const cardClass = r.isMatch
+            ? (r.isGreen ? "card buy-match" : "card sell-match") + (r.flipped ? " flipped" : "")
+            : "card wait-card";
+          card.className = cardClass;
+
+          let tags = "";
+          if (r.isMatch) {
+            tags += `<span class="match-tag">🎯 200EMA一致</span>`;
+            if (r.flipped) tags += `<span class="flip-tag">🔄 転換直後</span>`;
+          }
+
+          let signalHtml = "";
+          let bottomHtml = "";
+
+          if (r.isMatch) {
+            signalHtml = r.isGreen
+              ? `<div class="signal-box signal-buy">🟢 買い狙い（緑リボン）</div>`
+              : `<div class="signal-box signal-sell">🔴 売り狙い（赤リボン）</div>`;
+
+            bottomHtml = `
+              <div class="oco-box">
+                <div class="target-row">
+                  <div class="target-info">
+                    <span class="target-label tp-label">🎯 利確 (+${r.tpPips}p)</span>
+                    <span class="target-val">${r.tpPrice}</span>
+                  </div>
+                  <button class="copy-btn" onclick="copyPrice(this, '${r.tpPrice}')">コピー</button>
+                </div>
+                <div class="target-row">
+                  <div class="target-info">
+                    <span class="target-label sl-label">🛑 損切り (-${r.slPips}p)</span>
+                    <span class="target-val">${r.slPrice}</span>
+                  </div>
+                  <button class="copy-btn" onclick="copyPrice(this, '${r.slPrice}')">コピー</button>
+                </div>
+              </div>
+            `;
+          } else {
+            signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（見送り）</div>`;
+            bottomHtml = `
+              <div class="wait-msg">
+                200EMAは${r.aboveEma ? "上向き" : "下向き"}だが、<br>
+                リボンは${r.isGreen ? "緑(上)" : "赤(下)"}で逆行中
+              </div>
+            `;
+          }
+
           card.innerHTML = `
             <div>
               <div class="pair-title">
                 <span class="pair-en">${r.code}</span>
                 <span class="pair-jp">${r.jp}</span>
               </div>
-              ${r.flipped ? '<div class="flip-tag">🔄 転換サイン</div>' : ""}
-              <div class="signal-box ${r.isBuy ? "signal-buy" : "signal-sell"}">
-                ${r.isBuy ? "▲ BUY（買い）" : "▼ SELL（売り）"}
-              </div>
+              ${tags ? `<div class="tag-row">${tags}</div>` : ""}
+              ${signalHtml}
               <div class="rates-box">
                 現在値: <strong>${r.close}</strong><br>
-                🟢${r.greenFast} / 🔴${r.redSlow}
+                200EMA: ${r.ema200}<br>
+                リボン: ${r.ribbon}
               </div>
             </div>
-            <div class="oco-box">
-              <div class="target-row">
-                <div class="target-info">
-                  <span class="target-label tp-label">🎯 利確 (+${r.tpPips}p)</span>
-                  <span class="target-val">${r.tpPrice}</span>
-                </div>
-                <button class="copy-btn" onclick="copyPrice(this, '${r.tpPrice}')">コピー</button>
-              </div>
-              <div class="target-row">
-                <div class="target-info">
-                  <span class="target-label sl-label">🛑 損切り (-${r.slPips}p)</span>
-                  <span class="target-val">${r.slPrice}</span>
-                </div>
-                <button class="copy-btn" onclick="copyPrice(this, '${r.slPrice}')">コピー</button>
-              </div>
-            </div>
+            ${bottomHtml}
           `;
         }
         grid.appendChild(card);
