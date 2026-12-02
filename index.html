@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4H QQE + 200EMA 1推し集中＆トレールOCO</title>
+  <title>1H QQE + 200EMA 最強モメンタム1推し＆トレールOCO</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -85,6 +85,11 @@
       background: rgba(250, 204, 21, 0.14);
       border-color: var(--warn);
       color: #fef08a;
+    }
+    .banner.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--sell);
+      color: #fca5a5;
     }
     .meta { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
 
@@ -260,7 +265,7 @@
       font-size: 0.74rem;
     }
     .sub-card.candidate {
-      opacity: 0.88;
+      opacity: 0.9;
       border-color: #64748b;
     }
     .sub-head {
@@ -301,7 +306,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>🎯 4H QQE + 200EMA 1推し集中＆トレールOCO</h1>
+      <h1>⚡ 1H QQE + 200EMA 最強モメンタム1推し＆トレールOCO</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -320,14 +325,14 @@
     <div id="subGrid" class="sub-grid"></div>
 
     <div class="settings">
-      <strong>指値 ＋ トレールOCO 設定（4時間足 QQE 14, 5, 4.238 ＋ 200EMA）：</strong><br>
+      <strong>1時間足・最強モメンタム設定（QQE 14, 5, 4.238 ＋ 200EMA）：</strong><br>
       張るロット数 <input id="lotManSet" type="number" step="0.5" value="9.0" />万通貨 ／
-      指値(利確) <input id="tpPipsSet" type="number" value="30" />pips ／
-      トレール幅 <input id="trailPipsSet" type="number" value="20" />pips
+      指値(利確) <input id="tpPipsSet" type="number" value="25" />pips ／
+      トレール幅 <input id="trailPipsSet" type="number" value="15" />pips
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>1通貨集中ルール：</strong>最も条件が良い<strong>🥇 1推し（1通貨だけ）</strong>を抽出し、他はすべて見送ります。<br>
-        ・<strong>決済OCO入力：</strong>OCO1（利確）に<strong>指値レート</strong>、OCO2（損切り）に執行条件<strong>「トレール」</strong>と<strong>トレール幅</strong>を入れるだけで、+20pips伸びた瞬間に自動で建値ガードがかかります。
+        ・<strong>1時間ごとの乗り換え判定：</strong>毎時05分に更新し、<strong>🥇 1推し</strong>が保有通貨のままなら継続、別通貨に入れ替わっていたら乗り換えを検討します。<br>
+        ・<strong>レンジ安全フィルター：</strong>直近の勢い（モメンタム指数）が基準未満のときは「フルベット禁止（様子見）」を表示して往復ビンタを防ぎます。
       </div>
     </div>
   </div>
@@ -486,19 +491,22 @@
       return calcEma(tr, period);
     }
 
-    function analyzePair(pair, bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate) {
+    function analyzePair1H(pair, bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
-      const emaArr = calcEma(closes, 200);
+      const ema200Arr = calcEma(closes, 200);
+      const ema20Arr = calcEma(closes, 20);
       const atrArr = calcAtr(bars, 14);
       const { trend } = calcQqe(closes, 14, 5, 4.238);
 
       const last = n - 1;
       const prev = n - 2;
+      const prev3 = Math.max(0, n - 4);
 
       const closeNow = closes[last];
-      const emaNow = emaArr[last];
-      const atrNow = atrArr[last] || 0.001;
+      const ema200Now = ema200Arr[last];
+      const ema20Now = ema20Arr[last];
+      const atrNow = atrArr[last] || 0.0005;
       const qqeDirNow = trend[last];
       const qqeDirPrev = trend[prev];
 
@@ -510,21 +518,35 @@
 
       const isLong = qqeDirNow === 1;
       const flipped = qqeDirNow !== qqeDirPrev;
-      const aboveEma = closeNow > emaNow;
-      const isMatch = (isLong && aboveEma) || (!isLong && !aboveEma);
-      const emaDistAtr = Math.abs(closeNow - emaNow) / atrNow;
+      const aboveEma200 = closeNow > ema200Now;
+      const aboveEma20 = closeNow > ema20Now;
+
+      // 1時間足モメンタム判定：QQEと200EMA、さらに短期20EMAの方向も揃っているか
+      const isDirectionAligned = (isLong && aboveEma200 && aboveEma20) || (!isLong && !aboveEma200 && !aboveEma20);
+
+      // 直近3時間（3本分）の順方向への伸びをATR比で数値化（勢いの強さ）
+      const signedMove3h = isLong ? (closeNow - closes[prev3]) : (closes[prev3] - closeNow);
+      const momentumAtr = signedMove3h / atrNow;
+
+      // 直近1本のローソク足実体の順方向への勢い
+      const signedBody1h = isLong ? (closeNow - bars[last].open) : (bars[last].open - closeNow);
+      const bodyAtr = signedBody1h / atrNow;
+
+      // レンジ安全フィルター：直近3時間で最低0.45ATR以上の推進力があるか
+      const hasStrongMomentum = isDirectionAligned && momentumAtr >= 0.45 && bodyAtr > -0.2;
 
       let score = 0;
       let reasonText = "";
-      if (isMatch) {
+      if (hasStrongMomentum) {
         score += 100;
-        score += Math.max(0, 60 - (barsSinceFlip - 1) * 14);
-        score += Math.max(0, 40 - emaDistAtr * 8);
+        // 勢い（ATR比）が高いほど高スコア
+        score += Math.min(80, Math.round(momentumAtr * 35));
+        // 転換直後〜4本目以内のフレッシュな波を加点
+        score += Math.max(0, 45 - (barsSinceFlip - 1) * 10);
 
-        if (flipped) reasonText = "QQE転換直後🔥";
-        else if (barsSinceFlip <= 3 && emaDistAtr <= 2.5) reasonText = "初動＆200EMA近く◎";
-        else if (emaDistAtr <= 2.0) reasonText = "200EMA付近で伸びしろ◎";
-        else reasonText = `QQE継続${barsSinceFlip}本目`;
+        if (flipped) reasonText = `転換直後＆勢い${momentumAtr.toFixed(1)}ATR🔥`;
+        else if (momentumAtr >= 1.5) reasonText = `超強モメンタム(${momentumAtr.toFixed(1)}ATR)⚡`;
+        else reasonText = `上昇気流(${barsSinceFlip}本目 / ${momentumAtr.toFixed(1)}ATR)`;
       }
 
       const isJpy = pair.endsWith("/JPY");
@@ -550,14 +572,14 @@
       return {
         isLong,
         flipped,
-        aboveEma,
-        isMatch,
+        isDirectionAligned,
+        hasStrongMomentum,
         barsSinceFlip,
-        emaDistAtr: emaDistAtr.toFixed(1),
+        momentumAtr: momentumAtr.toFixed(2),
         score,
         reasonText,
         close: closeNow.toFixed(decimals),
-        emaVal: emaNow.toFixed(decimals),
+        emaVal: ema200Now.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
         initSlPrice: initSlPrice.toFixed(decimals),
         guardReachPrice: guardReachPrice.toFixed(decimals),
@@ -568,8 +590,8 @@
       };
     }
 
-    async function fetch4HourBars(pair) {
-      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=4h&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
+    async function fetch1HourBars(pair) {
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=1h&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       if (data.status === "error" || !data.values) {
@@ -580,6 +602,7 @@
       return {
         lastTime: lastBar.datetime,
         bars: asc.map(v => ({
+          open: parseFloat(v.open),
           high: parseFloat(v.high),
           low: parseFloat(v.low),
           close: parseFloat(v.close)
@@ -607,19 +630,19 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足 QQE + 200EMA から「今回の1推し」を厳選中...";
+      banner.textContent = "1時間足の勢い（モメンタム）を計算し、最強の1通貨を抽出中...";
       heroArea.innerHTML = "";
       subGrid.innerHTML = "";
       subTitle.style.display = "none";
 
-      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 30;
-      const trailPipsBase = Number(document.getElementById("trailPipsSet").value) || 20;
+      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 25;
+      const trailPipsBase = Number(document.getElementById("trailPipsSet").value) || 15;
       const lotMan = Number(document.getElementById("lotManSet").value) || 9.0;
 
       const rawMap = {};
       for (const item of PAIRS) {
         try {
-          rawMap[item.code] = await fetch4HourBars(item.code);
+          rawMap[item.code] = await fetch1HourBars(item.code);
         } catch (err) {
           rawMap[item.code] = { error: err.message || "取得エラー" };
         }
@@ -636,7 +659,7 @@
         if (fetched.error) {
           results.push({ ...item, error: fetched.error });
         } else {
-          const analyzed = analyzePair(item.code, fetched.bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate);
+          const analyzed = analyzePair1H(item.code, fetched.bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate);
           results.push({ ...item, lastTime: fetched.lastTime, ...analyzed });
         }
       }
@@ -649,24 +672,24 @@
 
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
-      const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
-      const topPick = results.find(r => !r.error && r.isMatch);
+      const timeLabel = valid ? `最新1H足: ${valid.lastTime}` : "";
+      const topPick = results.find(r => !r.error && r.hasStrongMomentum);
 
       if (hasRateLimit) {
         banner.className = "banner alert";
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (topPick) {
         banner.className = "banner alert";
-        banner.innerHTML = `🥇 今回の1推し：<strong>${topPick.jp}（${topPick.code}） ${topPick.isLong ? "買い(Long)" : "売り(Short)"}</strong> 1本勝負！<br><span class="meta">設定ロット ${lotMan}万通貨 ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `⚡ 今いちばん勢いがある1推し：<strong>${topPick.jp}（${topPick.code}） ${topPick.isLong ? "買い(Long)" : "売り(Short)"}</strong><br><span class="meta">設定ロット ${lotMan}万通貨 ｜ ${timeLabel}</span>`;
 
         const signalBadge = topPick.isLong
-          ? `<div class="hero-signal signal-buy">🟢 買い（Long）エントリー</div>`
-          : `<div class="hero-signal signal-sell">🔴 売り（Short）エントリー</div>`;
+          ? `<div class="hero-signal signal-buy">🟢 買い（Long）フルベット候補</div>`
+          : `<div class="hero-signal signal-sell">🔴 売り（Short）フルベット候補</div>`;
 
         heroArea.innerHTML = `
           <div class="hero-card ${topPick.isLong ? "buy-theme" : "sell-theme"}">
             <div class="hero-top">
-              <span class="hero-badge">🥇 今回の1推し（これ1本だけ狙う）</span>
+              <span class="hero-badge">🥇 1時間足・最強モメンタム1推し</span>
               <div class="hero-tags">
                 ${topPick.flipped ? `<span class="flip-tag">🔄 QQE転換直後</span>` : ""}
                 <span class="reason-tag">${topPick.reasonText}</span>
@@ -690,7 +713,7 @@
                 <div class="oco-main-val">${formatHighlightPrice(topPick.tpPrice)}</div>
                 <div class="oco-sub">
                   到達時の利益目安：<strong>+${topPick.estProfit.toLocaleString()} 円</strong><br>
-                  ※iSPEED FXのOCO「指値」にこのまま入力
+                  ※1時間足のひと伸びでサクッと利確
                 </div>
               </div>
 
@@ -709,13 +732,14 @@
 
             <div class="hero-footer-info">
               <span>現在値: <strong>${topPick.close}</strong></span>
-              <span>200EMA: ${topPick.emaVal} (距離 ${topPick.emaDistAtr}ATR)</span>
-              <span>QQE状態: ${topPick.isLong ? "Long" : "Short"} (${topPick.barsSinceFlip}本目)</span>
+              <span>3時間勢い: <strong>${topPick.momentumAtr} ATR</strong></span>
+              <span>QQE: ${topPick.isLong ? "Long" : "Short"} (${topPick.barsSinceFlip}本目)</span>
             </div>
           </div>
         `;
       } else {
-        banner.innerHTML = `⏸ 現在 QQE と 200EMA が一致する通貨はありません（無理に入らず様子見）<br><span class="meta">${timeLabel}</span>`;
+        banner.className = "banner danger";
+        banner.innerHTML = `🛑 現在は全通貨レンジ・勢い不足のため<strong>「フルベット見送り」</strong><br><span class="meta">勢い基準（0.45ATR以上）を満たす通貨がありません ｜ ${timeLabel}</span>`;
       }
 
       subTitle.style.display = "block";
@@ -729,13 +753,13 @@
             <div class="meta">制限待機中</div>
           `;
         } else {
-          div.className = r.isMatch ? "sub-card candidate" : "sub-card";
-          const st = r.isMatch
-            ? `<span style="color:#7dd3fc;">条件一致（次点・見送り）</span>`
-            : `<span style="color:#94a3b8;">様子見（逆行中）</span>`;
+          div.className = r.hasStrongMomentum ? "sub-card candidate" : "sub-card";
+          const st = r.hasStrongMomentum
+            ? `<span style="color:#7dd3fc;">勢いあり（次点・見送り）</span>`
+            : `<span style="color:#94a3b8;">勢い不足 / レンジ</span>`;
           div.innerHTML = `
             <div class="sub-head"><span class="sub-en">${r.code}</span><span class="sub-jp">${r.jp}</span></div>
-            <div class="meta">現在: ${r.close} / QQE:${r.isLong ? "Long" : "Short"}</div>
+            <div class="meta">現在: ${r.close} / 勢い:${r.momentumAtr}ATR</div>
             <div class="sub-status">${st}</div>
           `;
         }
