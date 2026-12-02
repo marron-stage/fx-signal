@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1H QQE + 200EMA 3グループ分散（ドル・円・ポンド比率）＆トレールOCO</title>
+  <title>日足/4H 高速QQE + 200EMA 3グループ分散＆通常OCO</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -69,6 +69,38 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.primary { background: var(--accent); color: #0f172a; border: none; padding: 6px 14px; }
     button:active { opacity: 0.85; }
+
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .mode-group {
+      display: flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .mode-btn.active-gold {
+      background: var(--warn);
+      color: #0f172a;
+    }
 
     .banner {
       padding: 9px 10px;
@@ -222,7 +254,7 @@
     }
     .oco-title { font-size: 0.72rem; font-weight: 800; }
     .tp-color { color: #34d399; }
-    .trail-color { color: #38bdf8; }
+    .sl-color { color: #f87171; }
     .pips-pill {
       font-size: 0.74rem;
       font-weight: 900;
@@ -231,8 +263,16 @@
       padding: 1px 6px;
       border-radius: 4px;
     }
+    .pips-pill-sl {
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
     .oco-main-val {
-      font-size: 1.24rem;
+      font-size: 1.28rem;
       font-weight: 900;
       color: #f8fafc;
       font-variant-numeric: tabular-nums;
@@ -240,9 +280,15 @@
     }
     .val-tail {
       color: #fef08a;
-      font-size: 1.38rem;
+      font-size: 1.42rem;
       text-decoration: underline;
       text-decoration-color: rgba(250, 204, 21, 0.55);
+    }
+    .val-tail-sl {
+      color: #fca5a5;
+      font-size: 1.42rem;
+      text-decoration: underline;
+      text-decoration-color: rgba(248, 113, 113, 0.55);
     }
     .oco-sub {
       font-size: 0.7rem;
@@ -326,7 +372,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>⚖️ 1H QQE+200EMA 3グループ分散（ドル・円・ポンド）＆トレールOCO</h1>
+      <h1>🌊 日足 / 4H 高速QQE + 200EMA 3グループ分散＆通常OCO</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -337,6 +383,17 @@
       <span id="apiStatus" class="meta"></span>
     </div>
 
+    <div class="mode-bar">
+      <div class="mode-group">
+        <button id="tfDayBtn" class="mode-btn active" onclick="setTimeframe('1day')">📅 日足（1day）</button>
+        <button id="tf4hBtn" class="mode-btn" onclick="setTimeframe('4h')">🕓 4時間足（4h）</button>
+      </div>
+      <div class="mode-group">
+        <button id="qqeFastBtn" class="mode-btn active-gold" onclick="setQqeSpeed('fast')">⚡ QQE反応早め (8, 3, 2.618)</button>
+        <button id="qqeStdBtn" class="mode-btn" onclick="setQqeSpeed('std')">🐢 QQE標準 (14, 5, 4.238)</button>
+      </div>
+    </div>
+
     <div id="statusBanner" class="banner">APIキーを保存して「更新」を押してください</div>
 
     <div id="groupsArea" class="groups-stack"></div>
@@ -345,17 +402,16 @@
     <div id="subGrid" class="sub-grid"></div>
 
     <div class="settings">
-      <strong>3グループ分散ロット比率 ＆ トレールOCO設定（1時間足 QQE 14, 5, 4.238 ＋ 200EMA）：</strong><br>
+      <strong>3グループ分散ロット比率 ＆ 通常OCO設定（200EMA順張り・トレールなし）：</strong><br>
       ①ドル軸 <input id="lotUsdSet" type="number" step="0.5" value="3.0" />万 ／
       ②円軸 <input id="lotJpySet" type="number" step="0.5" value="3.0" />万 ／
       ③ポンド軸 <input id="lotGbpSet" type="number" step="0.5" value="2.0" />万<br>
-      指値(利確) <input id="tpPipsSet" type="number" value="25" />pips ／
-      トレール幅 <input id="trailPipsSet" type="number" value="15" />pips ／
-      最低勢い <input id="minAtrSet" type="number" step="0.05" value="0.30" />ATR
+      指値(利確) <input id="tpPipsSet" type="number" value="50" />pips ／
+      逆指値(損切り) <input id="slPipsSet" type="number" value="30" />pips
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>真の分散ルール：</strong>通貨が偏らないよう「①ドル軸」「②円軸」「③ポンド軸」の3枠それぞれから<strong>条件一致した1位だけ</strong>を選出します。<br>
-        ・<strong>リスク均一化：</strong>値動きが大きいポンド系はロットを少なめ（2.0万通貨）にし、1通貨のヒゲで口座全体が振り回されるのを防ぎます。
+        ・<strong>通常OCO注文：</strong>iSPEED FXの決済OCOで、OCO1に<strong>「指値（利確レート）」</strong>、OCO2に通常の<strong>「逆指値（損切りレート）」</strong>をそのまま入力するだけです。<br>
+        ・<strong>3グループ分散：</strong>「①ドル軸」「②円軸」「③ポンド軸」それぞれで<strong>QQE＋200EMAが順張り一致した1位</strong>だけを選出します（ポンド系は値動きが大きいため幅を1.2倍で自動調整）。
       </div>
     </div>
   </div>
@@ -378,6 +434,9 @@
       { code: "GBP/AUD", jp: "ポンド/豪ドル", group: "GBP" }
     ];
 
+    let currentTimeframe = "1day";
+    let currentQqeSpeed = "fast";
+
     let apiKey = localStorage.getItem("twelvedata_api_key") || "";
     if (apiKey) {
       document.getElementById("apiKeyInput").value = apiKey;
@@ -386,6 +445,29 @@
 
     let isFetching = false;
     let cooldownTimer = null;
+
+    function setTimeframe(tf) {
+      if (currentTimeframe === tf) return;
+      currentTimeframe = tf;
+      document.getElementById("tfDayBtn").className = tf === "1day" ? "mode-btn active" : "mode-btn";
+      document.getElementById("tf4hBtn").className = tf === "4h" ? "mode-btn active" : "mode-btn";
+      if (tf === "1day") {
+        document.getElementById("tpPipsSet").value = 50;
+        document.getElementById("slPipsSet").value = 30;
+      } else {
+        document.getElementById("tpPipsSet").value = 35;
+        document.getElementById("slPipsSet").value = 25;
+      }
+      if (apiKey && !isFetching) checkAll();
+    }
+
+    function setQqeSpeed(speed) {
+      if (currentQqeSpeed === speed) return;
+      currentQqeSpeed = speed;
+      document.getElementById("qqeFastBtn").className = speed === "fast" ? "mode-btn active-gold" : "mode-btn";
+      document.getElementById("qqeStdBtn").className = speed === "std" ? "mode-btn active-gold" : "mode-btn";
+      if (apiKey && !isFetching) checkAll();
+    }
 
     function startCooldown(seconds = 62) {
       const btn = document.getElementById("updateBtn");
@@ -415,11 +497,12 @@
       if (val && !isFetching) checkAll();
     }
 
-    function formatHighlightPrice(priceStr) {
+    function formatHighlightPrice(priceStr, isSl = false) {
       if (!priceStr || priceStr.length <= 3) return priceStr;
       const head = priceStr.slice(0, -3);
       const tail = priceStr.slice(-3);
-      return `${head}<span class="val-tail">${tail}</span>`;
+      const cls = isSl ? "val-tail-sl" : "val-tail";
+      return `${head}<span class="${cls}">${tail}</span>`;
     }
 
     function calcEma(values, length) {
@@ -431,7 +514,7 @@
       return out;
     }
 
-    function calcQqe(closes, rsiPeriod = 14, sf = 5, qqeFactor = 4.238) {
+    function calcQqe(closes, rsiPeriod = 8, sf = 3, qqeFactor = 2.618) {
       const n = closes.length;
       const gains = new Array(n).fill(0);
       const losses = new Array(n).fill(0);
@@ -520,20 +603,20 @@
       return calcEma(tr, period);
     }
 
-    function analyzePair1H(pair, bars, tpPipsBase, trailPipsBase, minAtr, lotMan, usdJpyRate, audJpyRate) {
+    function analyzePairTrend(pair, bars, qqeParams, tpPipsBase, slPipsBase, lotMan, usdJpyRate, audJpyRate) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
       const ema200Arr = calcEma(closes, 200);
       const atrArr = calcAtr(bars, 14);
-      const { trend } = calcQqe(closes, 14, 5, 4.238);
+      const { trend } = calcQqe(closes, qqeParams.rsi, qqeParams.sf, qqeParams.factor);
 
       const last = n - 1;
       const prev = n - 2;
-      const prev3 = Math.max(0, n - 4);
+      const prev2 = Math.max(0, n - 3);
 
       const closeNow = closes[last];
       const ema200Now = ema200Arr[last];
-      const atrNow = atrArr[last] || 0.0005;
+      const atrNow = atrArr[last] || 0.001;
       const qqeDirNow = trend[last];
       const qqeDirPrev = trend[prev];
 
@@ -547,24 +630,25 @@
       const flipped = qqeDirNow !== qqeDirPrev;
       const aboveEma200 = closeNow > ema200Now;
       const isEma200Aligned = (isLong && aboveEma200) || (!isLong && !aboveEma200);
+      const emaDistAtr = Math.abs(closeNow - ema200Now) / atrNow;
 
-      // 直近3時間の順方向モメンタム（ATR比）
-      const signedMove3h = isLong ? (closeNow - closes[prev3]) : (closes[prev3] - closeNow);
-      const momentumAtr = signedMove3h / atrNow;
+      const signedMove = isLong ? (closeNow - closes[prev2]) : (closes[prev2] - closeNow);
+      const momentumAtr = signedMove / atrNow;
 
-      // 1時間足 QQE＋200EMA順張り ＋ 最低勢いクリア
-      const isMatch = isEma200Aligned && momentumAtr >= minAtr;
+      const isMatch = isEma200Aligned;
 
       let score = 0;
       let reasonText = "";
       if (isMatch) {
         score += 100;
-        score += Math.max(0, 50 - (barsSinceFlip - 1) * 10);
-        score += Math.min(60, Math.round(momentumAtr * 30));
+        score += Math.max(0, 65 - (barsSinceFlip - 1) * 12);
+        score += Math.max(0, 35 - emaDistAtr * 7);
+        score += Math.min(30, Math.max(0, Math.round(momentumAtr * 18)));
 
-        if (flipped) reasonText = `QQE転換直後🔥 (${momentumAtr.toFixed(2)}ATR)`;
-        else if (barsSinceFlip <= 3) reasonText = `初動${barsSinceFlip}本目◎ (${momentumAtr.toFixed(2)}ATR)`;
-        else reasonText = `順張り継続${barsSinceFlip}本目 (${momentumAtr.toFixed(2)}ATR)`;
+        if (flipped) reasonText = `QQE転換直後🔥`;
+        else if (barsSinceFlip <= 3) reasonText = `初動${barsSinceFlip}本目◎`;
+        else if (emaDistAtr <= 2.2) reasonText = `200EMA近く順張り(${barsSinceFlip}本目)`;
+        else reasonText = `トレンド継続${barsSinceFlip}本目`;
       }
 
       const isJpy = pair.endsWith("/JPY");
@@ -574,18 +658,17 @@
 
       const volFactor = (pair === "GBP/JPY" || pair === "GBP/AUD") ? 1.2 : 1.0;
       const tpPips = Math.round(tpPipsBase * volFactor);
-      const trailPips = Math.round(trailPipsBase * volFactor);
+      const slPips = Math.round(slPipsBase * volFactor);
 
       const tpPrice = isLong ? closeNow + tpPips * pipUnit : closeNow - tpPips * pipUnit;
-      const initSlPrice = isLong ? closeNow - trailPips * pipUnit : closeNow + trailPips * pipUnit;
-      const guardReachPrice = isLong ? closeNow + trailPips * pipUnit : closeNow - trailPips * pipUnit;
+      const slPrice = isLong ? closeNow - slPips * pipUnit : closeNow + slPips * pipUnit;
 
       let yenPerPipPer10k = 100;
       if (isUsd) yenPerPipPer10k = usdJpyRate;
       else if (pair === "GBP/AUD") yenPerPipPer10k = audJpyRate;
 
       const estProfit = Math.round(lotMan * tpPips * yenPerPipPer10k);
-      const estMaxLoss = Math.round(lotMan * trailPips * yenPerPipPer10k);
+      const estMaxLoss = Math.round(lotMan * slPips * yenPerPipPer10k);
 
       return {
         isLong,
@@ -593,25 +676,24 @@
         isEma200Aligned,
         isMatch,
         barsSinceFlip,
+        emaDistAtr: emaDistAtr.toFixed(1),
         momentumAtr: momentumAtr.toFixed(2),
-        momentumNum: momentumAtr,
         score,
         reasonText,
         lotMan,
         close: closeNow.toFixed(decimals),
         emaVal: ema200Now.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
-        initSlPrice: initSlPrice.toFixed(decimals),
-        guardReachPrice: guardReachPrice.toFixed(decimals),
+        slPrice: slPrice.toFixed(decimals),
         tpPips,
-        trailPips,
+        slPips,
         estProfit,
         estMaxLoss
       };
     }
 
-    async function fetch1HourBars(pair) {
-      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=1h&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
+    async function fetchBars(pair, interval) {
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${encodeURIComponent(interval)}&outputsize=250&apikey=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       if (data.status === "error" || !data.values) {
@@ -649,15 +731,19 @@
         btn.textContent = "取得中...";
       }
 
+      const tfLabel = currentTimeframe === "1day" ? "日足（1day）" : "4時間足（4h）";
+      const qqeParams = currentQqeSpeed === "fast"
+        ? { rsi: 8, sf: 3, factor: 2.618, label: "高速QQE(8,3,2.618)" }
+        : { rsi: 14, sf: 5, factor: 4.238, label: "標準QQE(14,5,4.238)" };
+
       banner.className = "banner";
-      banner.textContent = "1時間足 QQE + 200EMA を「ドル軸・円軸・ポンド軸」の3グループで抽出中...";
+      banner.textContent = `${tfLabel} × ${qqeParams.label} で「ドル軸・円軸・ポンド軸」の3グループ抽出中...`;
       groupsArea.innerHTML = "";
       subGrid.innerHTML = "";
       subTitle.style.display = "none";
 
-      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 25;
-      const trailPipsBase = Number(document.getElementById("trailPipsSet").value) || 15;
-      const minAtr = Number(document.getElementById("minAtrSet").value) || 0.30;
+      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 50;
+      const slPipsBase = Number(document.getElementById("slPipsSet").value) || 30;
 
       const groupLots = {
         USD: Number(document.getElementById("lotUsdSet").value) || 3.0,
@@ -668,7 +754,7 @@
       const rawMap = {};
       for (const item of PAIRS) {
         try {
-          rawMap[item.code] = await fetch1HourBars(item.code);
+          rawMap[item.code] = await fetchBars(item.code, currentTimeframe);
         } catch (err) {
           rawMap[item.code] = { error: err.message || "取得エラー" };
         }
@@ -686,14 +772,14 @@
         if (fetched.error) {
           results.push({ ...item, lotMan, error: fetched.error });
         } else {
-          const analyzed = analyzePair1H(item.code, fetched.bars, tpPipsBase, trailPipsBase, minAtr, lotMan, usdJpyRate, audJpyRate);
+          const analyzed = analyzePairTrend(item.code, fetched.bars, qqeParams, tpPipsBase, slPipsBase, lotMan, usdJpyRate, audJpyRate);
           results.push({ ...item, lastTime: fetched.lastTime, ...analyzed });
         }
       }
 
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
-      const timeLabel = valid ? `最新1H足: ${valid.lastTime}` : "";
+      const timeLabel = valid ? `最新足: ${valid.lastTime}` : "";
 
       const pickedCodes = new Set();
       let activeCount = 0;
@@ -738,23 +824,20 @@
             <div class="oco-grid">
               <div class="oco-panel">
                 <div class="oco-panel-head">
-                  <span class="oco-title tp-color">🎯 OCO1：指値（利確）</span>
+                  <span class="oco-title tp-color">🎯 OCO1：指値（利確レート）</span>
                   <span class="pips-pill">+${top.tpPips} pips</span>
                 </div>
-                <div class="oco-main-val">${formatHighlightPrice(top.tpPrice)}</div>
-                <div class="oco-sub">利益目安：<strong>+${top.estProfit.toLocaleString()} 円</strong></div>
+                <div class="oco-main-val">${formatHighlightPrice(top.tpPrice, false)}</div>
+                <div class="oco-sub">到達時の利益目安：<strong>+${top.estProfit.toLocaleString()} 円</strong></div>
               </div>
 
               <div class="oco-panel">
                 <div class="oco-panel-head">
-                  <span class="oco-title trail-color">🛡️ OCO2：トレール（自動建値ガード）</span>
-                  <span class="pips-pill">幅 ${top.trailPips}.0 pips</span>
+                  <span class="oco-title sl-color">🛑 OCO2：逆指値（損切りレート）</span>
+                  <span class="pips-pill-sl">-${top.slPips} pips</span>
                 </div>
-                <div class="oco-main-val">トレール幅 <span class="val-tail">${top.trailPips}.0</span> p</div>
-                <div class="oco-sub">
-                  初期損切り：${top.initSlPrice}（最大 -${top.estMaxLoss.toLocaleString()}円）<br>
-                  <strong>${top.guardReachPrice}</strong> 到達で建値へ自動移動
-                </div>
+                <div class="oco-main-val">${formatHighlightPrice(top.slPrice, true)}</div>
+                <div class="oco-sub">到達時の損失目安：<strong>-${top.estMaxLoss.toLocaleString()} 円</strong></div>
               </div>
             </div>
 
@@ -782,7 +865,7 @@
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (activeCount > 0) {
         banner.className = "banner alert";
-        banner.innerHTML = `⚖️ 3グループ分散判定：<strong>${activeCount}グループで条件一致（合計 ${totalPlannedLot.toFixed(1)}万通貨）</strong><br><span class="meta">ドル・円・ポンドの異なる軸に分散 ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `🌊 ${tfLabel}・3グループ分散判定：<strong>${activeCount}グループで一致（合計 ${totalPlannedLot.toFixed(1)}万通貨）</strong><br><span class="meta">${qqeParams.label} ｜ ${timeLabel}</span>`;
       } else {
         banner.className = "banner danger";
         banner.innerHTML = `🛑 全3グループとも一致なしのため<strong>「今回はすべて見送り」</strong><br><span class="meta">${timeLabel}</span>`;
@@ -801,17 +884,17 @@
         } else {
           const isPicked = pickedCodes.has(r.code);
           div.className = isPicked ? "sub-card picked" : "sub-card";
-          let st = `<span style="color:#94a3b8;">勢い不足 / レンジ</span>`;
+          let st = `<span style="color:#94a3b8;">条件不一致</span>`;
           if (isPicked) {
-            st = `<span style="color:#fef08a;">⭐ ${grpObj.shortLabel}の1推し採用中</span>`;
+            st = `<span style="color:#fef08a;">⭐ ${grpObj.shortLabel}の1推し採用</span>`;
           } else if (r.isMatch) {
-            st = `<span style="color:#7dd3fc;">条件一致（同枠2位のため見送り）</span>`;
-          } else if (!r.isEma200Aligned) {
+            st = `<span style="color:#7dd3fc;">順張り一致（同枠次点）</span>`;
+          } else {
             st = `<span style="color:#fdba74;">⚠️ 200EMA逆行中</span>`;
           }
           div.innerHTML = `
             <div class="sub-head"><span class="sub-en">${r.code}</span><span class="sub-grp">${grpObj.shortLabel}</span></div>
-            <div class="meta">現在: ${r.close} / 勢い:${r.momentumAtr}ATR</div>
+            <div class="meta">現在: ${r.close} / QQE:${r.isLong ? "Long" : "Short"}</div>
             <div class="sub-status">${st}</div>
           `;
         }
