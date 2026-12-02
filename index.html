@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4時間足 QQE + EMA 適正ロット＆1推し選抜 (8通貨)</title>
+  <title>4H QQE + 200EMA 1推し集中＆トレールOCO</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -25,7 +25,7 @@
       background: var(--bg);
       color: var(--text);
     }
-    .container { max-width: 940px; margin: 0 auto; }
+    .container { max-width: 760px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
@@ -34,7 +34,7 @@
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    h1 { font-size: 1.0rem; margin: 0; }
+    h1 { font-size: 1.02rem; margin: 0; }
     .api-bar {
       display: flex;
       gap: 6px;
@@ -71,203 +71,210 @@
     button:active { opacity: 0.85; }
 
     .banner {
-      padding: 10px;
+      padding: 9px 10px;
       border-radius: 8px;
       margin-bottom: 12px;
       font-weight: 700;
       text-align: center;
       background: var(--card);
       border: 1px solid var(--border);
-      font-size: 0.84rem;
-      line-height: 1.5;
+      font-size: 0.82rem;
+      line-height: 1.45;
     }
     .banner.alert {
-      background: rgba(250, 204, 21, 0.16);
+      background: rgba(250, 204, 21, 0.14);
       border-color: var(--warn);
       color: #fef08a;
     }
     .meta { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
-    }
-    @media (min-width: 720px) {
-      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
-    }
-
-    .card {
+    /* 1推しメインカード */
+    .hero-card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-width: 0;
+      border: 2px solid var(--warn);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.16);
     }
-    .card.top-pick {
-      border-width: 2px;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.18);
-    }
-    .card.buy-match {
-      border-color: rgba(16, 185, 129, 0.85);
+    .hero-card.buy-theme {
+      border-color: #10b981;
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, var(--card) 100%);
     }
-    .card.sell-match {
-      border-color: rgba(239, 68, 68, 0.85);
+    .hero-card.sell-theme {
+      border-color: #ef4444;
       background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, var(--card) 100%);
     }
-    .card.sub-match {
-      opacity: 0.78;
-      border-color: #475569;
-    }
-    .card.wait-card {
-      opacity: 0.58;
-    }
-
-    .rank-badge {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 900;
-      padding: 3px 8px;
-      border-radius: 5px;
-      margin-bottom: 6px;
-      text-align: center;
-    }
-    .rank-1 { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #0f172a; }
-    .rank-2 { background: linear-gradient(90deg, #94a3b8, #e2e8f0); color: #0f172a; }
-    .rank-3 { background: linear-gradient(90deg, #ea580c, #fb923c); color: #0f172a; }
-    .rank-sub { background: #334155; color: #cbd5e1; font-size: 0.68rem; }
-
-    .pair-title {
+    .hero-top {
       display: flex;
-      flex-direction: column;
-      line-height: 1.2;
-      margin-bottom: 6px;
-    }
-    .pair-en { font-size: 0.96rem; font-weight: 800; }
-    .pair-jp { font-size: 0.73rem; color: #cbd5e1; font-weight: 600; margin-top: 1px; }
-
-    .tag-row {
-      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
+    .hero-badge {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .hero-tags { display: flex; gap: 5px; flex-wrap: wrap; }
     .flip-tag {
       background: var(--warn);
       color: #0f172a;
-      font-size: 0.64rem;
+      font-size: 0.68rem;
       font-weight: 800;
-      padding: 2px 5px;
+      padding: 2px 6px;
       border-radius: 4px;
     }
     .reason-tag {
       background: rgba(56, 189, 248, 0.18);
       color: #7dd3fc;
       border: 1px solid rgba(56, 189, 248, 0.4);
-      font-size: 0.64rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      padding: 2px 5px;
+      padding: 2px 6px;
       border-radius: 4px;
     }
 
-    .signal-box {
-      text-align: center;
-      padding: 7px 5px;
-      border-radius: 7px;
-      font-size: 0.86rem;
-      font-weight: 900;
-      margin-bottom: 7px;
-    }
-    .signal-buy {
-      background: rgba(16, 185, 129, 0.22);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.5);
-    }
-    .signal-sell {
-      background: rgba(239, 68, 68, 0.22);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.5);
-    }
-    .signal-wait {
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      font-size: 0.76rem;
-    }
-
-    .lot-box {
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 6px;
-      padding: 5px 7px;
-      margin-bottom: 6px;
-      text-align: center;
-    }
-    .lot-title { font-size: 0.64rem; color: #7dd3fc; font-weight: 700; }
-    .lot-val { font-size: 0.96rem; font-weight: 900; color: #f8fafc; }
-    .lot-sub { font-size: 0.63rem; color: #cbd5e1; }
-
-    .rates-box {
-      background: var(--card-sub);
-      border-radius: 6px;
-      padding: 5px 7px;
-      font-size: 0.69rem;
-      line-height: 1.45;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-    }
-
-    .oco-box {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .target-row {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      line-height: 1.25;
-    }
-    .target-header {
+    .hero-pair-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 2px;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
-    .target-label { font-size: 0.66rem; font-weight: 800; }
-    .tp-label { color: #34d399; }
-    .sl-label { color: #f87171; }
-    .pips-badge { font-size: 0.72rem; color: #fef08a; font-weight: 800; }
-    .target-val {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #cbd5e1;
+    .hero-pair-name {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .hero-en { font-size: 1.35rem; font-weight: 900; }
+    .hero-jp { font-size: 0.92rem; color: #e2e8f0; font-weight: 700; }
+
+    .hero-signal {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-weight: 900;
+    }
+    .signal-buy {
+      background: rgba(16, 185, 129, 0.24);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+    .signal-sell {
+      background: rgba(239, 68, 68, 0.24);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+    }
+
+    .oco-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 560px) {
+      .oco-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .oco-panel {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .oco-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .oco-title { font-size: 0.74rem; font-weight: 800; }
+    .tp-color { color: #34d399; }
+    .trail-color { color: #38bdf8; }
+    .pips-pill {
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: #fef08a;
+      background: rgba(250, 204, 21, 0.14);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .oco-main-val {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: #f8fafc;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      margin: 2px 0;
     }
     .val-tail {
       color: #fef08a;
-      font-size: 1.18rem;
-      font-weight: 900;
+      font-size: 1.48rem;
       text-decoration: underline;
-      text-decoration-color: rgba(250, 204, 21, 0.5);
+      text-decoration-color: rgba(250, 204, 21, 0.55);
+    }
+    .oco-sub {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      line-height: 1.4;
     }
 
-    .wait-msg {
-      text-align: center;
-      font-size: 0.68rem;
+    .hero-footer-info {
+      background: rgba(15, 23, 42, 0.75);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* その他の通貨（見送りリスト） */
+    .sub-section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
       color: var(--muted);
-      padding: 8px 4px;
-      background: rgba(15, 23, 42, 0.45);
-      border-radius: 6px;
-      line-height: 1.35;
+      margin: 12px 0 7px;
+    }
+    .sub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (min-width: 640px) {
+      .sub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .sub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      opacity: 0.68;
+      font-size: 0.74rem;
+    }
+    .sub-card.candidate {
+      opacity: 0.88;
+      border-color: #64748b;
+    }
+    .sub-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .sub-en { font-weight: 800; font-size: 0.84rem; }
+    .sub-jp { font-size: 0.68rem; color: #cbd5e1; }
+    .sub-status {
+      margin-top: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
     }
 
     .settings {
@@ -277,24 +284,24 @@
       border-radius: 8px;
       font-size: 0.74rem;
       color: var(--muted);
-      line-height: 1.65;
+      line-height: 1.7;
     }
-    .settings input, .settings select {
+    .settings input {
       background: var(--card-sub);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 5px;
       padding: 3px 5px;
-      margin: 3px 5px 3px 2px;
+      margin: 2px 4px;
       font-size: 0.74rem;
+      width: 56px;
     }
-    .settings input { width: 64px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>⚡ 4H QQE + EMA 適正ロット＆1推し選抜</h1>
+      <h1>🎯 4H QQE + 200EMA 1推し集中＆トレールOCO</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -307,21 +314,20 @@
 
     <div id="statusBanner" class="banner">APIキーを保存して「更新」を押してください</div>
 
-    <div id="cards" class="grid"></div>
+    <div id="heroArea"></div>
+
+    <div id="subTitle" class="sub-section-title" style="display:none;">その他の通貨（1通貨集中のため見送り）</div>
+    <div id="subGrid" class="sub-grid"></div>
 
     <div class="settings">
-      <strong>4時間足 QQE signals (14, 5, 4.238) ＋ EMAフィルター設定:</strong><br>
-      1回の許容損失額 <input id="maxLossJpy" type="number" step="500" value="3000" />円 ／
-      フィルターEMA <select id="emaLen">
-        <option value="200" selected>200EMA（王道・安定）</option>
-        <option value="99">99EMA（反応早め）</option>
-      </select><br>
-      利確目標 <input id="tpPipsSet" type="number" value="50" style="width:52px;" />pips ／
-      損切り基準 <input id="slPipsSet" type="number" value="55" style="width:52px;" />pips
+      <strong>指値 ＋ トレールOCO 設定（4時間足 QQE 14, 5, 4.238 ＋ 200EMA）：</strong><br>
+      張るロット数 <input id="lotManSet" type="number" step="0.5" value="9.0" />万通貨 ／
+      指値(利確) <input id="tpPipsSet" type="number" value="30" />pips ／
+      トレール幅 <input id="trailPipsSet" type="number" value="20" />pips
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>判定ルール：</strong>4時間足の QQE（14, 5, 4.238）が <strong>Long(買い) / Short(売り)</strong> 状態で、かつ指定EMAと同じ方向の通貨だけを抽出します。<br>
-        ・<strong>狭め利確・損切り：</strong>直近の4Hチャート分析に基づき、戻される前に刺さりやすい <strong>+50pips利確 / -55pips損切り</strong>（設定変更可）と推奨ロットを自動算出します。
+        ・<strong>1通貨集中ルール：</strong>最も条件が良い<strong>🥇 1推し（1通貨だけ）</strong>を抽出し、他はすべて見送ります。<br>
+        ・<strong>決済OCO入力：</strong>OCO1（利確）に<strong>指値レート</strong>、OCO2（損切り）に執行条件<strong>「トレール」</strong>と<strong>トレール幅</strong>を入れるだけで、+20pips伸びた瞬間に自動で建値ガードがかかります。
       </div>
     </div>
   </div>
@@ -391,7 +397,6 @@
       return out;
     }
 
-    // TradingView QQE signals (14, 5, 4.238) 準拠ロジック
     function calcQqe(closes, rsiPeriod = 14, sf = 5, qqeFactor = 4.238) {
       const n = closes.length;
       const gains = new Array(n).fill(0);
@@ -402,7 +407,6 @@
         losses[i] = diff < 0 ? -diff : 0;
       }
 
-      // Wilder's Smoothing for RSI
       const avgGain = new Array(n).fill(0);
       const avgLoss = new Array(n).fill(0);
       let sumG = 0, sumL = 0;
@@ -466,7 +470,7 @@
         }
       }
 
-      return { trend, rsiMa };
+      return { trend };
     }
 
     function calcAtr(bars, period = 14) {
@@ -482,12 +486,12 @@
       return calcEma(tr, period);
     }
 
-    function analyzePair(pair, bars, emaLen, tpPipsBase, slPipsBase, maxLossJpy, usdJpyRate, audJpyRate) {
+    function analyzePair(pair, bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate) {
       const closes = bars.map(b => b.close);
       const n = closes.length;
-      const emaArr = calcEma(closes, emaLen);
+      const emaArr = calcEma(closes, 200);
       const atrArr = calcAtr(bars, 14);
-      const { trend, rsiMa } = calcQqe(closes, 14, 5, 4.238);
+      const { trend } = calcQqe(closes, 14, 5, 4.238);
 
       const last = n - 1;
       const prev = n - 2;
@@ -500,11 +504,8 @@
 
       let barsSinceFlip = 1;
       for (let i = last - 1; i >= 1; i--) {
-        if (trend[i] === qqeDirNow) {
-          barsSinceFlip++;
-        } else {
-          break;
-        }
+        if (trend[i] === qqeDirNow) barsSinceFlip++;
+        else break;
       }
 
       const isLong = qqeDirNow === 1;
@@ -517,22 +518,13 @@
       let reasonText = "";
       if (isMatch) {
         score += 100;
-        // QQE転換直後（1〜3本目）を高く評価
-        const freshBonus = Math.max(0, 60 - (barsSinceFlip - 1) * 14);
-        score += freshBonus;
-        // EMAから離れすぎていない（初動・押し目）を高く評価
-        const distBonus = Math.max(0, 40 - emaDistAtr * 8);
-        score += distBonus;
+        score += Math.max(0, 60 - (barsSinceFlip - 1) * 14);
+        score += Math.max(0, 40 - emaDistAtr * 8);
 
-        if (flipped) {
-          reasonText = "QQE転換直後🔥";
-        } else if (barsSinceFlip <= 3 && emaDistAtr <= 2.5) {
-          reasonText = "初動＆EMA近く◎";
-        } else if (emaDistAtr <= 2.0) {
-          reasonText = "EMA付近で伸びしろ◎";
-        } else {
-          reasonText = `QQE継続${barsSinceFlip}本目`;
-        }
+        if (flipped) reasonText = "QQE転換直後🔥";
+        else if (barsSinceFlip <= 3 && emaDistAtr <= 2.5) reasonText = "初動＆200EMA近く◎";
+        else if (emaDistAtr <= 2.0) reasonText = "200EMA付近で伸びしろ◎";
+        else reasonText = `QQE継続${barsSinceFlip}本目`;
       }
 
       const isJpy = pair.endsWith("/JPY");
@@ -540,29 +532,20 @@
       const decimals = isJpy ? 3 : 5;
       const pipUnit = isJpy ? 0.01 : 0.0001;
 
-      // ボラティリティが高いポンド系などは少しだけ幅を自動補正
       const volFactor = (pair === "GBP/JPY" || pair === "GBP/AUD") ? 1.2 : 1.0;
       const tpPips = Math.round(tpPipsBase * volFactor);
-      const slPips = Math.round(slPipsBase * volFactor);
+      const trailPips = Math.round(trailPipsBase * volFactor);
 
-      const tpDist = tpPips * pipUnit;
-      const slDist = slPips * pipUnit;
-
-      const tpPrice = isLong ? closeNow + tpDist : closeNow - tpDist;
-      const slPrice = isLong ? closeNow - slDist : closeNow + slDist;
+      const tpPrice = isLong ? closeNow + tpPips * pipUnit : closeNow - tpPips * pipUnit;
+      const initSlPrice = isLong ? closeNow - trailPips * pipUnit : closeNow + trailPips * pipUnit;
+      const guardReachPrice = isLong ? closeNow + trailPips * pipUnit : closeNow - trailPips * pipUnit;
 
       let yenPerPipPer10k = 100;
-      if (isUsd) {
-        yenPerPipPer10k = usdJpyRate;
-      } else if (pair === "GBP/AUD") {
-        yenPerPipPer10k = audJpyRate;
-      }
+      if (isUsd) yenPerPipPer10k = usdJpyRate;
+      else if (pair === "GBP/AUD") yenPerPipPer10k = audJpyRate;
 
-      const lossPer10k = slPips * yenPerPipPer10k;
-      const rawMan = maxLossJpy / Math.max(1, lossPer10k);
-      const recMan = Math.max(0.1, Math.floor(rawMan * 10) / 10);
-      const estLoss = Math.round(recMan * lossPer10k);
-      const estProfit = Math.round(recMan * tpPips * yenPerPipPer10k);
+      const estProfit = Math.round(lotMan * tpPips * yenPerPipPer10k);
+      const estMaxLoss = Math.round(lotMan * trailPips * yenPerPipPer10k);
 
       return {
         isLong,
@@ -571,18 +554,17 @@
         isMatch,
         barsSinceFlip,
         emaDistAtr: emaDistAtr.toFixed(1),
-        rsiVal: rsiMa[last].toFixed(1),
         score,
         reasonText,
         close: closeNow.toFixed(decimals),
         emaVal: emaNow.toFixed(decimals),
-        slPrice: slPrice.toFixed(decimals),
         tpPrice: tpPrice.toFixed(decimals),
-        slPips,
+        initSlPrice: initSlPrice.toFixed(decimals),
+        guardReachPrice: guardReachPrice.toFixed(decimals),
         tpPips,
-        recMan: recMan.toFixed(1),
-        estLoss,
-        estProfit
+        trailPips,
+        estProfit,
+        estMaxLoss
       };
     }
 
@@ -607,7 +589,9 @@
 
     async function checkAll() {
       const banner = document.getElementById("statusBanner");
-      const grid = document.getElementById("cards");
+      const heroArea = document.getElementById("heroArea");
+      const subTitle = document.getElementById("subTitle");
+      const subGrid = document.getElementById("subGrid");
       const btn = document.getElementById("updateBtn");
 
       if (!apiKey) {
@@ -623,13 +607,14 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "4時間足 QQE + EMA から適正ロット＆1推し〜3推しを計算中...";
-      grid.innerHTML = "";
+      banner.textContent = "4時間足 QQE + 200EMA から「今回の1推し」を厳選中...";
+      heroArea.innerHTML = "";
+      subGrid.innerHTML = "";
+      subTitle.style.display = "none";
 
-      const emaLen = Number(document.getElementById("emaLen").value) || 200;
-      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 50;
-      const slPipsBase = Number(document.getElementById("slPipsSet").value) || 55;
-      const maxLossJpy = Number(document.getElementById("maxLossJpy").value) || 3000;
+      const tpPipsBase = Number(document.getElementById("tpPipsSet").value) || 30;
+      const trailPipsBase = Number(document.getElementById("trailPipsSet").value) || 20;
+      const lotMan = Number(document.getElementById("lotManSet").value) || 9.0;
 
       const rawMap = {};
       for (const item of PAIRS) {
@@ -651,7 +636,7 @@
         if (fetched.error) {
           results.push({ ...item, error: fetched.error });
         } else {
-          const analyzed = analyzePair(item.code, fetched.bars, emaLen, tpPipsBase, slPipsBase, maxLossJpy, usdJpyRate, audJpyRate);
+          const analyzed = analyzePair(item.code, fetched.bars, tpPipsBase, trailPipsBase, lotMan, usdJpyRate, audJpyRate);
           results.push({ ...item, lastTime: fetched.lastTime, ...analyzed });
         }
       }
@@ -662,123 +647,99 @@
         return b.score - a.score;
       });
 
-      let rankCounter = 0;
-      for (const r of results) {
-        if (!r.error && r.isMatch) {
-          rankCounter++;
-          r.rank = rankCounter;
-        } else {
-          r.rank = 0;
-        }
-      }
-
       const valid = results.find(r => !r.error);
       const hasRateLimit = results.some(r => r.error && r.error.includes("API credits"));
       const timeLabel = valid ? `最新4H足: ${valid.lastTime}` : "";
-      const top3 = results.filter(r => r.rank >= 1 && r.rank <= 3);
+      const topPick = results.find(r => !r.error && r.isMatch);
 
       if (hasRateLimit) {
         banner.className = "banner alert";
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
-      } else if (top3.length > 0) {
-        const medals = ["🥇1推し", "🥈2推し", "🥉3推し"];
-        const summary = top3.map((t, idx) => `${medals[idx]} ${t.jp}(${t.isLong ? "Long" : "Short"}・${t.recMan}万)`).join(" / ");
+      } else if (topPick) {
         banner.className = "banner alert";
-        banner.innerHTML = `${summary}<br><span class="meta">※QQE + ${emaLen}EMA一致（損失上限 ${maxLossJpy.toLocaleString()}円設定） ｜ ${timeLabel}</span>`;
-      } else {
-        banner.innerHTML = `⏸ 現在 QQE と ${emaLen}EMA が一致する通貨はありません（様子見推奨）<br><span class="meta">${timeLabel}</span>`;
-      }
+        banner.innerHTML = `🥇 今回の1推し：<strong>${topPick.jp}（${topPick.code}） ${topPick.isLong ? "買い(Long)" : "売り(Short)"}</strong> 1本勝負！<br><span class="meta">設定ロット ${lotMan}万通貨 ｜ ${timeLabel}</span>`;
 
-      for (const r of results) {
-        const card = document.createElement("div");
-        if (r.error) {
-          const shortErr = r.error.includes("API credits") ? "1分間の制限待機中（1分後に再更新）" : r.error;
-          card.className = "card";
-          card.innerHTML = `
-            <div class="pair-title"><span class="pair-en">${r.code}</span><span class="pair-jp">${r.jp}</span></div>
-            <div class="meta">${shortErr}</div>
-          `;
-        } else {
-          const isTop3 = r.rank >= 1 && r.rank <= 3;
-          let cardClass = "card wait-card";
-          if (isTop3) {
-            cardClass = `card top-pick ${r.isLong ? "buy-match" : "sell-match"}`;
-          } else if (r.isMatch) {
-            cardClass = "card sub-match";
-          }
-          card.className = cardClass;
+        const signalBadge = topPick.isLong
+          ? `<div class="hero-signal signal-buy">🟢 買い（Long）エントリー</div>`
+          : `<div class="hero-signal signal-sell">🔴 売り（Short）エントリー</div>`;
 
-          let rankBadge = "";
-          if (r.rank === 1) rankBadge = `<div class="rank-badge rank-1">🥇 1推し（最優先）</div>`;
-          else if (r.rank === 2) rankBadge = `<div class="rank-badge rank-2">🥈 2推し</div>`;
-          else if (r.rank === 3) rankBadge = `<div class="rank-badge rank-3">🥉 3推し</div>`;
-          else if (r.isMatch) rankBadge = `<div class="rank-badge rank-sub">第${r.rank}位（補欠・見送り推奨）</div>`;
-
-          let tags = "";
-          if (r.isMatch) {
-            if (r.flipped) tags += `<span class="flip-tag">🔄 QQE転換直後</span>`;
-            tags += `<span class="reason-tag">${r.reasonText}</span>`;
-          }
-
-          let signalHtml = "";
-          let bottomHtml = "";
-
-          if (r.isMatch) {
-            signalHtml = r.isLong
-              ? `<div class="signal-box signal-buy">🟢 Long（買いサイン）</div>`
-              : `<div class="signal-box signal-sell">🔴 Short（売りサイン）</div>`;
-
-            bottomHtml = `
-              <div class="lot-box">
-                <div class="lot-title">📦 推奨ロット（上限）</div>
-                <div class="lot-val">${r.recMan} 万通貨</div>
-                <div class="lot-sub">損切 -${r.estLoss.toLocaleString()}円 / 利確 +${r.estProfit.toLocaleString()}円</div>
-              </div>
-              <div class="oco-box">
-                <div class="target-row">
-                  <div class="target-header">
-                    <span class="target-label tp-label">🎯 利確目安</span>
-                    <span class="pips-badge">+${r.tpPips}p</span>
-                  </div>
-                  <div class="target-val">${formatHighlightPrice(r.tpPrice)}</div>
-                </div>
-                <div class="target-row">
-                  <div class="target-header">
-                    <span class="target-label sl-label">🛑 損切り目安</span>
-                    <span class="pips-badge">-${r.slPips}p</span>
-                  </div>
-                  <div class="target-val">${formatHighlightPrice(r.slPrice)}</div>
-                </div>
-              </div>
-            `;
-          } else {
-            signalHtml = `<div class="signal-box signal-wait">⏸ 様子見（対象外）</div>`;
-            bottomHtml = `
-              <div class="wait-msg">
-                ${emaLen}EMA(${r.aboveEma ? "上" : "下"})とQQE(${r.isLong ? "Long" : "Short"})が逆行中
-              </div>
-            `;
-          }
-
-          card.innerHTML = `
-            <div>
-              ${rankBadge}
-              <div class="pair-title">
-                <span class="pair-en">${r.code}</span>
-                <span class="pair-jp">${r.jp}</span>
-              </div>
-              ${tags ? `<div class="tag-row">${tags}</div>` : ""}
-              ${signalHtml}
-              <div class="rates-box">
-                現在値: <strong>${r.close}</strong><br>
-                ${emaLen}EMA: ${r.emaVal} (距離 ${r.emaDistAtr}ATR)<br>
-                QQE状態: ${r.isLong ? "Long" : "Short"} (${r.barsSinceFlip}本目)
+        heroArea.innerHTML = `
+          <div class="hero-card ${topPick.isLong ? "buy-theme" : "sell-theme"}">
+            <div class="hero-top">
+              <span class="hero-badge">🥇 今回の1推し（これ1本だけ狙う）</span>
+              <div class="hero-tags">
+                ${topPick.flipped ? `<span class="flip-tag">🔄 QQE転換直後</span>` : ""}
+                <span class="reason-tag">${topPick.reasonText}</span>
               </div>
             </div>
-            ${bottomHtml}
+
+            <div class="hero-pair-row">
+              <div class="hero-pair-name">
+                <span class="hero-en">${topPick.code}</span>
+                <span class="hero-jp">${topPick.jp}</span>
+              </div>
+              ${signalBadge}
+            </div>
+
+            <div class="oco-grid">
+              <div class="oco-panel">
+                <div class="oco-panel-head">
+                  <span class="oco-title tp-color">🎯 OCO1：指値（利確ゴール）</span>
+                  <span class="pips-pill">+${topPick.tpPips} pips</span>
+                </div>
+                <div class="oco-main-val">${formatHighlightPrice(topPick.tpPrice)}</div>
+                <div class="oco-sub">
+                  到達時の利益目安：<strong>+${topPick.estProfit.toLocaleString()} 円</strong><br>
+                  ※iSPEED FXのOCO「指値」にこのまま入力
+                </div>
+              </div>
+
+              <div class="oco-panel">
+                <div class="oco-panel-head">
+                  <span class="oco-title trail-color">🛡️ OCO2：トレール（自動建値ガード）</span>
+                  <span class="pips-pill">幅 ${topPick.trailPips}.0 pips</span>
+                </div>
+                <div class="oco-main-val">トレール幅 <span class="val-tail">${topPick.trailPips}.0</span> p</div>
+                <div class="oco-sub">
+                  初期損切り目安：${topPick.initSlPrice}（最大 -${topPick.estMaxLoss.toLocaleString()}円）<br>
+                  <strong>${topPick.guardReachPrice}</strong> 到達で損切りが建値へ自動移動（負けなし確定）
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-footer-info">
+              <span>現在値: <strong>${topPick.close}</strong></span>
+              <span>200EMA: ${topPick.emaVal} (距離 ${topPick.emaDistAtr}ATR)</span>
+              <span>QQE状態: ${topPick.isLong ? "Long" : "Short"} (${topPick.barsSinceFlip}本目)</span>
+            </div>
+          </div>
+        `;
+      } else {
+        banner.innerHTML = `⏸ 現在 QQE と 200EMA が一致する通貨はありません（無理に入らず様子見）<br><span class="meta">${timeLabel}</span>`;
+      }
+
+      subTitle.style.display = "block";
+      for (const r of results) {
+        if (topPick && r.code === topPick.code) continue;
+        const div = document.createElement("div");
+        if (r.error) {
+          div.className = "sub-card";
+          div.innerHTML = `
+            <div class="sub-head"><span class="sub-en">${r.code}</span><span class="sub-jp">${r.jp}</span></div>
+            <div class="meta">制限待機中</div>
+          `;
+        } else {
+          div.className = r.isMatch ? "sub-card candidate" : "sub-card";
+          const st = r.isMatch
+            ? `<span style="color:#7dd3fc;">条件一致（次点・見送り）</span>`
+            : `<span style="color:#94a3b8;">様子見（逆行中）</span>`;
+          div.innerHTML = `
+            <div class="sub-head"><span class="sub-en">${r.code}</span><span class="sub-jp">${r.jp}</span></div>
+            <div class="meta">現在: ${r.close} / QQE:${r.isLong ? "Long" : "Short"}</div>
+            <div class="sub-status">${st}</div>
           `;
         }
-        grid.appendChild(card);
+        subGrid.appendChild(div);
       }
 
       isFetching = false;
