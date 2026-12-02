@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1H QQE + 200EMA/急反発対応 最強モメンタム1推し＆トレールOCO</title>
+  <title>1H QQE + 200EMA順張り専用 最強モメンタム1推し＆トレールOCO</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -130,15 +130,6 @@
     .flip-tag {
       background: var(--warn);
       color: #0f172a;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .counter-tag {
-      background: rgba(251, 146, 60, 0.22);
-      color: #fdba74;
-      border: 1px solid rgba(251, 146, 60, 0.5);
       font-size: 0.68rem;
       font-weight: 800;
       padding: 2px 6px;
@@ -315,7 +306,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>⚡ 1H QQE + 急反発対応 最強モメンタム1推し＆トレールOCO</h1>
+      <h1>⚡ 1H QQE + 200EMA順張り専用 最強モメンタム1推し＆トレールOCO</h1>
       <button id="updateBtn" class="primary" onclick="checkAll()">更新</button>
     </header>
 
@@ -334,15 +325,14 @@
     <div id="subGrid" class="sub-grid"></div>
 
     <div class="settings">
-      <strong>1時間足・最強モメンタム設定（QQE 14, 5, 4.238 ＋ 200EMA / 1.0ATR急反発対応）：</strong><br>
+      <strong>1時間足・200EMA順張り専用設定（QQE 14, 5, 4.238 ＋ 200EMA ＋ 20EMA）：</strong><br>
       張るロット数 <input id="lotManSet" type="number" step="0.5" value="9.0" />万通貨 ／
       指値(利確) <input id="tpPipsSet" type="number" value="25" />pips ／
       トレール幅 <input id="trailPipsSet" type="number" value="15" />pips
       <button onclick="checkAll()">再計算</button>
       <div style="margin-top: 5px;">
-        ・<strong>1推し選出条件（2ルート）：</strong><br>
-         ① <strong>200EMA順張り：</strong>QQE・200EMA・20EMAが同方向 ＋ 直近3時間の勢い <strong>0.45ATR以上</strong><br>
-         ② <strong>強い反発・急落（200EMA逆行OK）：</strong>QQE・20EMAが同方向 ＋ 直近3時間の勢い <strong>1.0ATR以上</strong>
+        ・<strong>順張り徹底ルール：</strong><strong>QQE・200EMA・20EMAがすべて同じ向き</strong>かつ、直近3時間の勢いが <strong>0.45ATR以上</strong> ある通貨だけを「🥇 1推し」に選出します（200EMA逆行はすべて見送り）。<br>
+        ・<strong>1時間ごとの乗り換え判定：</strong>毎時05分に更新し、<strong>🥇 1推し</strong>が保有通貨のままなら継続、別通貨に入れ替わっていたら乗り換えを検討します。
       </div>
     </div>
   </div>
@@ -531,10 +521,9 @@
       const aboveEma200 = closeNow > ema200Now;
       const aboveEma20 = closeNow > ema20Now;
 
-      // 短期20EMAとQQEの一致
-      const isShortTermAligned = (isLong && aboveEma20) || (!isLong && !aboveEma20);
-      // 大局200EMAとの一致
+      // QQE・200EMA・20EMAの完全順張り一致判定
       const isEma200Aligned = (isLong && aboveEma200) || (!isLong && !aboveEma200);
+      const isDirectionAligned = isEma200Aligned && ((isLong && aboveEma20) || (!isLong && !aboveEma20));
 
       // 直近3時間（3本分）の順方向への伸びをATR比で数値化
       const signedMove3h = isLong ? (closeNow - closes[prev3]) : (closes[prev3] - closeNow);
@@ -544,34 +533,19 @@
       const signedBody1h = isLong ? (closeNow - bars[last].open) : (bars[last].open - closeNow);
       const bodyAtr = signedBody1h / atrNow;
 
-      // ルート①：200EMA順張り（0.45ATR以上）
-      const passTrendRule = isShortTermAligned && isEma200Aligned && momentumAtr >= 0.45 && bodyAtr > -0.2;
-      // ルート②：200EMA逆行でも1.0ATR以上の強い反発・急落
-      const passStrongReversalRule = isShortTermAligned && !isEma200Aligned && momentumAtr >= 1.0 && bodyAtr > -0.15;
-
-      const hasStrongMomentum = passTrendRule || passStrongReversalRule;
-      const isCounterEma200 = passStrongReversalRule;
+      // 200EMA順張り ＋ 0.45ATR以上の推進力
+      const hasStrongMomentum = isDirectionAligned && momentumAtr >= 0.45 && bodyAtr > -0.2;
 
       let score = 0;
       let reasonText = "";
       if (hasStrongMomentum) {
         score += 100;
-        // 勢い（ATR比）が高いほど高スコア
-        score += Math.min(90, Math.round(momentumAtr * 36));
-        // 200EMA順張りボーナス（同程度の勢いなら順張りを優先）
-        if (isEma200Aligned) score += 15;
-        // 転換直後〜4本目以内のフレッシュな波を加点
+        score += Math.min(80, Math.round(momentumAtr * 35));
         score += Math.max(0, 45 - (barsSinceFlip - 1) * 10);
 
-        if (isCounterEma200) {
-          reasonText = `強反発・急落突破(${momentumAtr.toFixed(2)}ATR)🚀`;
-        } else if (flipped) {
-          reasonText = `転換直後＆勢い${momentumAtr.toFixed(2)}ATR🔥`;
-        } else if (momentumAtr >= 1.5) {
-          reasonText = `超強モメンタム(${momentumAtr.toFixed(2)}ATR)⚡`;
-        } else {
-          reasonText = `順張り気流(${barsSinceFlip}本目 / ${momentumAtr.toFixed(2)}ATR)`;
-        }
+        if (flipped) reasonText = `転換直後＆勢い${momentumAtr.toFixed(2)}ATR🔥`;
+        else if (momentumAtr >= 1.5) reasonText = `超強モメンタム(${momentumAtr.toFixed(2)}ATR)⚡`;
+        else reasonText = `順張り気流(${barsSinceFlip}本目 / ${momentumAtr.toFixed(2)}ATR)`;
       }
 
       const isJpy = pair.endsWith("/JPY");
@@ -598,8 +572,7 @@
         isLong,
         flipped,
         isEma200Aligned,
-        isShortTermAligned,
-        isCounterEma200,
+        isDirectionAligned,
         hasStrongMomentum,
         barsSinceFlip,
         momentumAtr: momentumAtr.toFixed(2),
@@ -658,7 +631,7 @@
       }
 
       banner.className = "banner";
-      banner.textContent = "1時間足の勢い（モメンタム）を計算し、最強の1通貨を抽出中...";
+      banner.textContent = "1時間足の200EMA順張り＆勢い（モメンタム）を計算中...";
       heroArea.innerHTML = "";
       subGrid.innerHTML = "";
       subTitle.style.display = "none";
@@ -709,7 +682,7 @@
         banner.textContent = "⏳ 1分間のAPI回数上限に達しました。1分待ってから「更新」を押してください。";
       } else if (topPick) {
         banner.className = "banner alert";
-        banner.innerHTML = `⚡ 今いちばん勢いがある1推し：<strong>${topPick.jp}（${topPick.code}） ${topPick.isLong ? "買い(Long)" : "売り(Short)"}</strong><br><span class="meta">設定ロット ${lotMan}万通貨 ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `⚡ 200EMA順張り＆最強モメンタム1推し：<strong>${topPick.jp}（${topPick.code}） ${topPick.isLong ? "買い(Long)" : "売り(Short)"}</strong><br><span class="meta">設定ロット ${lotMan}万通貨 ｜ ${timeLabel}</span>`;
 
         const signalBadge = topPick.isLong
           ? `<div class="hero-signal signal-buy">🟢 買い（Long）フルベット候補</div>`
@@ -718,10 +691,9 @@
         heroArea.innerHTML = `
           <div class="hero-card ${topPick.isLong ? "buy-theme" : "sell-theme"}">
             <div class="hero-top">
-              <span class="hero-badge">🥇 1時間足・最強モメンタム1推し</span>
+              <span class="hero-badge">🥇 1時間足・200EMA順張り1推し</span>
               <div class="hero-tags">
                 ${topPick.flipped ? `<span class="flip-tag">🔄 QQE転換直後</span>` : ""}
-                ${topPick.isCounterEma200 ? `<span class="counter-tag">🚀 1.0ATR超・強反発採用</span>` : ""}
                 <span class="reason-tag">${topPick.reasonText}</span>
               </div>
             </div>
@@ -743,7 +715,7 @@
                 <div class="oco-main-val">${formatHighlightPrice(topPick.tpPrice)}</div>
                 <div class="oco-sub">
                   到達時の利益目安：<strong>+${topPick.estProfit.toLocaleString()} 円</strong><br>
-                  ${topPick.isCounterEma200 ? `※200EMA（${topPick.emaVal}）付近の反発警戒のためトレール必須` : `※1時間足のひと伸びでサクッと利確`}
+                  ※1時間足のひと伸びでサクッと利確
                 </div>
               </div>
 
@@ -762,14 +734,14 @@
 
             <div class="hero-footer-info">
               <span>現在値: <strong>${topPick.close}</strong></span>
-              <span>200EMA: <strong>${topPick.emaVal}</strong> (${topPick.isEma200Aligned ? "順張り" : "逆行中"})</span>
+              <span>200EMA: <strong>${topPick.emaVal}</strong> (順張り一致)</span>
               <span>3時間勢い: <strong>${topPick.momentumAtr} ATR</strong></span>
             </div>
           </div>
         `;
       } else {
         banner.className = "banner danger";
-        banner.innerHTML = `🛑 現在は条件を満たす通貨がないため<strong>「フルベット見送り」</strong><br><span class="meta">順張り0.45ATR以上 / 逆行1.0ATR以上の通貨なし ｜ ${timeLabel}</span>`;
+        banner.innerHTML = `🛑 現在は全通貨レンジ・逆行のため<strong>「フルベット見送り」</strong><br><span class="meta">200EMA順張り＆0.45ATR以上を満たす通貨なし ｜ ${timeLabel}</span>`;
       }
 
       subTitle.style.display = "block";
@@ -786,9 +758,9 @@
           div.className = r.hasStrongMomentum ? "sub-card candidate" : "sub-card";
           let st = `<span style="color:#94a3b8;">勢い不足 / レンジ</span>`;
           if (r.hasStrongMomentum) {
-            st = `<span style="color:#7dd3fc;">条件一致（次点・見送り）</span>`;
-          } else if (r.isShortTermAligned && !r.isEma200Aligned && r.momentumNum >= 0.45) {
-            st = `<span style="color:#fdba74;">⚠️ 200EMA逆行(1.0ATR未満)</span>`;
+            st = `<span style="color:#7dd3fc;">順張り一致（次点・見送り）</span>`;
+          } else if (!r.isEma200Aligned && r.momentumNum >= 0.45) {
+            st = `<span style="color:#fdba74;">⚠️ 200EMA逆行中</span>`;
           }
           div.innerHTML = `
             <div class="sub-head"><span class="sub-en">${r.code}</span><span class="sub-jp">${r.jp}</span></div>
