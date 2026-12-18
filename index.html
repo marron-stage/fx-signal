@@ -126,7 +126,7 @@
     }
 
     .container {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 18px 20px 36px;
     }
@@ -473,8 +473,18 @@
     /* Cards Grid */
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
       gap: 16px;
+    }
+
+    .stale-notice {
+      font-size: 11.5px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--warn);
+      line-height: 1.4;
     }
 
     .pair-card {
@@ -1118,7 +1128,7 @@
         <div class="brand-icon">W1</div>
         <div>
           <div class="brand-title">FX 週足シグナル監視</div>
-          <div class="brand-sub">QQE (14, 5, 4.238) × 週足 200EMA ダッシュボード</div>
+          <div class="brand-sub">QQE (14, 5, 4.238) × 週足 200EMA ｜ 8通貨ペア監視</div>
         </div>
       </div>
 
@@ -1170,7 +1180,7 @@
       <div class="summary-counts" id="summaryCounts">
         <span class="count-pill buy">BUY: 0</span>
         <span class="count-pill sell">SELL: 0</span>
-        <span class="count-pill wait">WAIT: 5</span>
+        <span class="count-pill wait">WAIT: 8</span>
       </div>
     </section>
 
@@ -1234,7 +1244,7 @@
       </div>
       <div>
         <strong>データ取得とキャッシュ:</strong><br />
-        Twelve Data API（1week, 300本）を無料枠制限回避のため直列・間隔付きで取得し、APIキーと取得結果をブラウザの <code>localStorage</code> に保存します。
+        Twelve Data API（1week, 300本）を8通貨ペア直列（1秒間隔・レート制限時は自動待機リトライ）で取得し、APIキーと取得結果を <code>localStorage</code> にキャッシュ保持します。
       </div>
     </footer>
   </div>
@@ -1275,11 +1285,11 @@
           min="1"
           max="20"
           step="1"
-          value="9"
+          value="1"
           style="max-width: 140px;"
         />
         <div class="form-hint">
-          無料プランのレート制限（8回/分）を安全に回避するため、デフォルトは <strong>9秒</strong>（5通貨で約36秒）に設定されています。
+          8通貨ペアを直列で順番に取得する際の待機間隔です（デフォルト <strong>1秒</strong>）。無料プランの1分8リクエスト上限に達した場合は自動で待機リトライし、失敗時は既存キャッシュを保持します。
         </div>
       </div>
 
@@ -1369,13 +1379,16 @@
         { symbol: "EUR/USD", decimals: 5 },
         { symbol: "EUR/JPY", decimals: 3 },
         { symbol: "GBP/JPY", decimals: 3 },
-        { symbol: "AUD/JPY", decimals: 3 }
+        { symbol: "AUD/JPY", decimals: 3 },
+        { symbol: "GBP/USD", decimals: 5 },
+        { symbol: "USD/CAD", decimals: 5 },
+        { symbol: "AUD/USD", decimals: 5 }
       ];
 
       const STORAGE_KEYS = {
         API_KEY: "fx_w1_qqe_twelvedata_apikey",
         CACHE: "fx_w1_qqe_twelvedata_cache_v1",
-        PREFS: "fx_w1_qqe_prefs_v1"
+        PREFS: "fx_w1_qqe_prefs_v2"
       };
 
       const QQE_PARAMS = {
@@ -1393,7 +1406,7 @@
         excludeUnconfirmed: true,
         viewMode: "cards", // "cards" | "table"
         theme: "dark",
-        delaySec: 9,
+        delaySec: 1,
         apiKey: "",
         liveCache: null, // { updatedAt: ISOString, pairs: { [symbol]: { bars: [...], error: null|string } } }
         demoData: null,  // { generatedAt: ISOString, pairs: { [symbol]: { bars: [...], error: null } } }
@@ -1606,23 +1619,27 @@
        * and evaluates BUY / SELL / WAIT on every bar as well as the latest confirmed bar.
        */
       function analyzePair(pairCfg, rawEntry, excludeUnconfirmed, nowDate = new Date()) {
-        if (!rawEntry || rawEntry.error) {
+        const rawBars = rawEntry?.bars || [];
+        const hasValidBars = Array.isArray(rawBars) && rawBars.length >= 210;
+
+        if (!rawEntry || (!hasValidBars && rawEntry.error)) {
           return {
             symbol: pairCfg.symbol,
             decimals: pairCfg.decimals,
             status: "ERR",
             error: rawEntry?.error || "データ未取得（更新ボタンを押して取得してください）",
+            staleError: null,
             bars: []
           };
         }
 
-        const rawBars = rawEntry.bars || [];
-        if (rawBars.length < 210) {
+        if (!hasValidBars) {
           return {
             symbol: pairCfg.symbol,
             decimals: pairCfg.decimals,
             status: "ERR",
             error: `週足データが不足しています（取得: ${rawBars.length}本 / 必要: 210本以上）`,
+            staleError: null,
             bars: []
           };
         }
@@ -1740,6 +1757,7 @@
           decimals: pairCfg.decimals,
           status: curr.signal,
           error: null,
+          staleError: rawEntry.error || null,
           bars: enriched,
           curr,
           prev,
@@ -1905,6 +1923,53 @@
                 return 0.0025;
               }
             })
+          },
+          "GBP/USD": {
+            error: null,
+            bars: buildSeries({
+              seed: 6623,
+              startPrice: 1.195,
+              vol: 0.0068,
+              decimals: 5,
+              regimeFn: (i) => {
+                if (i < 215) return 0.0007;       // gradual uptrend above 200EMA
+                if (i < 278) return 0.0004;
+                if (i < 299) return -0.0028;      // pullback while still above 200EMA -> WAIT (上抜け待ち)
+                return 0.0005;
+              }
+            })
+          },
+          "USD/CAD": {
+            error: null,
+            bars: buildSeries({
+              seed: 7741,
+              startPrice: 1.245,
+              vol: 0.0062,
+              decimals: 5,
+              regimeFn: (i) => {
+                if (i < 210) return 0.0008;       // steady uptrend above 200EMA
+                if (i < 274) return 0.0006;
+                if (i < 294) return -0.0036;      // pullback -> RSIndex drops below Slow TL
+                if (i < 298) return -0.0015;      // holds under Slow TL through 2本前
+                if (i === 298) return 0.0360;     // confirmed bar crosses above Slow TL -> BUY
+                return 0.0020;
+              }
+            })
+          },
+          "AUD/USD": {
+            error: null,
+            bars: buildSeries({
+              seed: 8837,
+              startPrice: 0.742,
+              vol: 0.0074,
+              decimals: 5,
+              regimeFn: (i) => {
+                if (i < 175) return -0.0004;
+                if (i < 268) return -0.0016;      // drops well below 200EMA
+                if (i < 299) return 0.0024;       // relief rally under 200EMA -> WAIT (下抜け待ち)
+                return -0.0010;
+              }
+            })
           }
         };
 
@@ -2017,16 +2082,30 @@
         });
       }
 
+      function isRateLimitError(status, code, message) {
+        if (status === 429 || code === 429) return true;
+        return /API credits|rate limit|per minute|too many requests|429/i.test(String(message || ""));
+      }
+
       async function fetchPairFromTwelveData(symbol, apiKey, signal) {
         const url = `https://api.twelvedata.com/time_series?symbol=${symbol}&interval=1week&outputsize=300&apikey=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(url, { signal });
+        let json = null;
+        try {
+          json = await resp.json();
+        } catch (_) {}
+
         if (!resp.ok) {
-          throw new Error(`HTTPエラー (${resp.status})`);
+          const msg = json?.message || `HTTPエラー (${resp.status})`;
+          const err = new Error(msg);
+          err.isRateLimit = isRateLimitError(resp.status, json?.code, msg);
+          throw err;
         }
-        const json = await resp.json();
-        if (json.status === "error" || !Array.isArray(json.values)) {
-          const msg = json.message || "APIレスポンスが不正です";
-          throw new Error(msg);
+        if (!json || json.status === "error" || !Array.isArray(json.values)) {
+          const msg = json?.message || "APIレスポンスが不正です";
+          const err = new Error(msg);
+          err.isRateLimit = isRateLimitError(resp.status, json?.code, msg);
+          throw err;
         }
         return json.values.map(v => ({
           datetime: v.datetime,
@@ -2058,49 +2137,96 @@
 
         const nextPairs = state.liveCache?.pairs ? { ...state.liveCache.pairs } : {};
         let successCount = 0;
+        let preservedCacheCount = 0;
         let errorMessages = [];
+        const retryWaitSchedule = [15, 30]; // seconds to wait on rate-limit retry attempts
 
         try {
           for (let i = 0; i < PAIRS.length; i++) {
             const pair = PAIRS[i];
             if (state.cancelRequested) break;
 
-            updateProgress(
-              (i / PAIRS.length) * 100,
-              `取得中 (${i + 1}/${PAIRS.length}): ${pair.symbol}`,
-              "Twelve Data API にリクエスト中..."
-            );
+            let fetched = false;
+            let lastErr = null;
 
-            try {
-              const bars = await fetchPairFromTwelveData(pair.symbol, state.apiKey, state.abortController.signal);
-              nextPairs[pair.symbol] = { bars, error: null };
-              successCount++;
+            for (let attempt = 0; attempt <= retryWaitSchedule.length; attempt++) {
+              if (state.cancelRequested) break;
 
-              // Save incrementally so partial progress is never lost
-              saveLiveCache({
-                updatedAt: new Date().toISOString(),
-                pairs: nextPairs
-              });
-              recomputeAndRender();
-            } catch (err) {
-              if (err.name === "AbortError") {
-                state.cancelRequested = true;
+              const retryLabel = attempt > 0 ? `（リトライ ${attempt}/${retryWaitSchedule.length}）` : "";
+              updateProgress(
+                (i / PAIRS.length) * 100,
+                `${i + 1}/${PAIRS.length} 取得中... ${pair.symbol}${retryLabel}`,
+                "Twelve Data API にリクエスト中..."
+              );
+
+              try {
+                const bars = await fetchPairFromTwelveData(pair.symbol, state.apiKey, state.abortController.signal);
+                nextPairs[pair.symbol] = { bars, error: null };
+                successCount++;
+                fetched = true;
+
+                // Save incrementally so partial progress is never lost
+                saveLiveCache({
+                  updatedAt: new Date().toISOString(),
+                  pairs: nextPairs
+                });
+                recomputeAndRender();
+                break;
+              } catch (err) {
+                if (err.name === "AbortError") {
+                  state.cancelRequested = true;
+                  break;
+                }
+                lastErr = err;
+
+                // If rate limit hit and retries remain, wait with live countdown and retry
+                if (err.isRateLimit && attempt < retryWaitSchedule.length) {
+                  const waitSec = retryWaitSchedule[attempt];
+                  try {
+                    await sleepWithCountdown(
+                      waitSec,
+                      (rem) => {
+                        updateProgress(
+                          (i / PAIRS.length) * 100,
+                          `${i + 1}/${PAIRS.length} レート制限検出 (${pair.symbol})`,
+                          `1分上限回避のため待機してリトライします... あと ${rem}秒（${attempt + 1}/${retryWaitSchedule.length}）`
+                        );
+                      },
+                      state.abortController.signal
+                    );
+                    continue;
+                  } catch (abortErr) {
+                    if (abortErr.name === "AbortError") {
+                      state.cancelRequested = true;
+                      break;
+                    }
+                  }
+                }
                 break;
               }
-              const msg = err.message || "取得に失敗しました";
+            }
+
+            if (state.cancelRequested) break;
+
+            if (!fetched && lastErr) {
+              const msg = lastErr.message || "取得に失敗しました";
+              const existingBars = nextPairs[pair.symbol]?.bars || [];
+              if (existingBars.length >= 210) {
+                preservedCacheCount++;
+              }
               nextPairs[pair.symbol] = {
-                bars: nextPairs[pair.symbol]?.bars || [],
+                bars: existingBars,
                 error: msg
               };
               errorMessages.push(`${pair.symbol}: ${msg}`);
               saveLiveCache({
-                updatedAt: new Date().toISOString(),
+                updatedAt: state.liveCache?.updatedAt || new Date().toISOString(),
                 pairs: nextPairs
               });
               recomputeAndRender();
             }
 
-            // Wait between requests to respect Twelve Data free tier rate limit
+            // Wait between requests in serial execution
             if (i < PAIRS.length - 1 && !state.cancelRequested) {
               const nextPair = PAIRS[i + 1];
               try {
@@ -2109,8 +2235,8 @@
                   (rem) => {
                     updateProgress(
                       ((i + 1) / PAIRS.length) * 100,
-                      `取得済み (${i + 1}/${PAIRS.length}) — 次: ${nextPair.symbol}`,
-                      `レート制限回避のため待機中... あと ${rem}秒`
+                      `${i + 1}/${PAIRS.length} 完了 — 次: ${nextPair.symbol}`,
+                      `直列取得の待機中... あと ${rem}秒`
                     );
                   },
                   state.abortController.signal
@@ -2129,7 +2255,8 @@
           if (state.cancelRequested) {
             showAlert(`取得を途中で中止しました（${successCount}/${PAIRS.length} 通貨取得済み）。`, false, false, false);
           } else if (errorMessages.length > 0) {
-            showAlert(`一部通貨の取得でエラーが発生しました: ${errorMessages[0]}`, true, true, true);
+            const cacheNote = preservedCacheCount > 0 ? `（既存キャッシュのある ${preservedCacheCount} 通貨は前回データを保持しています）` : "";
+            showAlert(`一部通貨の取得でエラーが発生しました${cacheNote}: ${errorMessages[0]}`, true, true, true);
           }
         } finally {
           state.isFetching = false;
@@ -2228,7 +2355,7 @@
           if (!state.apiKey) {
             showAlert("ライブAPIモードです。右上の⚙ボタンから Twelve Data APIキーを設定して「更新」を押してください。", false, true, true);
           } else {
-            showAlert("ライブデータが未取得です。右上の「更新」ボタンを押すと5通貨の週足データを順番に取得します。", false, false, true);
+            showAlert("ライブデータが未取得です。右上の「更新」ボタンを押すと8通貨の週足データを1通貨ずつ順番に取得します。", false, false, true);
           }
         } else if (state.mode === "demo" && !state.isFetching) {
           hideAlert();
@@ -2335,6 +2462,8 @@
               </div>
             </div>
 
+            ${a.staleError ? `<div class="stale-notice">⚠ 最新取得失敗のため前回キャッシュを保持中（${escapeHtml(a.staleError)}）</div>` : ""}
+
             <div class="card-footer">
               <span>${lastSigText}</span>
               <span class="chart-link">チャートを見る →</span>
@@ -2388,7 +2517,10 @@
             </td>
             <td class="num">${fmtNum(p.rsIndex, 2)} → <strong>${fmtNum(c.rsIndex, 2)}</strong></td>
             <td class="num">${fmtNum(p.slowTL, 2)} → <strong>${fmtNum(c.slowTL, 2)}</strong></td>
-            <td style="font-size: 12.5px; color: var(--text-secondary);">${escapeHtml(a.statusNote)}</td>
+            <td style="font-size: 12.5px; color: var(--text-secondary);">
+              ${escapeHtml(a.statusNote)}
+              ${a.staleError ? `<div style="color: var(--warn); font-size: 11px; margin-top: 2px;">⚠ キャッシュ保持中</div>` : ""}
+            </td>
           `;
 
           tr.addEventListener("click", () => openChartModal(pair.symbol));
