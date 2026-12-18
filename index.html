@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FX 週足シグナル監視 | QQE (14, 5, 4.238) × 200EMA</title>
+  <style>
+    :root {
+      --bg-app: #0b111a;
+      --bg-surface: #121a26;
+      --bg-surface-hover: #182334;
+      --bg-elevated: #1a2436;
+      --bg-subtle: rgba(148, 163, 184, 0.08);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.3);
+
+      --text-primary: #eef2f7;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+
+      --buy: #10b981;
+      --buy-bright: #34d399;
+      --buy-bg: rgba(16, 185, 129, 0.14);
+      --buy-border: rgba(16, 185, 129, 0.52);
+      --buy-glow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 10px 28px -10px rgba(16, 185, 129, 0.38);
+
+      --sell: #ef4444;
+      --sell-bright: #f87171;
+      --sell-bg: rgba(239, 68, 68, 0.14);
+      --sell-border: rgba(239, 68, 68, 0.52);
+      --sell-glow: 0 0 0 1px rgba(239, 68, 68, 0.35), 0 10px 28px -10px rgba(239, 68, 68, 0.38);
+
+      --wait: #94a3b8;
+      --wait-bg: rgba(148, 163, 184, 0.12);
+      --wait-border: rgba(148, 163, 184, 0.24);
+
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+
+      --chart-bg: #0d1420;
+      --chart-grid: rgba(148, 163, 184, 0.11);
+      --chart-text: #8b9bb4;
+      --chart-price: #e2e8f0;
+      --chart-ema: #f59e0b;
+      --chart-rsi: #38bdf8;
+      --chart-tl: #f472b6;
+
+      --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.25);
+      --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-hover: #f8fafc;
+      --bg-elevated: #f8fafc;
+      --bg-subtle: rgba(15, 23, 42, 0.045);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.22);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+
+      --buy: #059669;
+      --buy-bright: #059669;
+      --buy-bg: rgba(16, 185, 129, 0.12);
+      --buy-border: rgba(5, 150, 105, 0.5);
+      --buy-glow: 0 0 0 1px rgba(5, 150, 105, 0.28), 0 10px 26px -10px rgba(5, 150, 105, 0.3);
+
+      --sell: #dc2626;
+      --sell-bright: #dc2626;
+      --sell-bg: rgba(239, 68, 68, 0.11);
+      --sell-border: rgba(220, 38, 38, 0.5);
+      --sell-glow: 0 0 0 1px rgba(220, 38, 38, 0.28), 0 10px 26px -10px rgba(220, 38, 38, 0.3);
+
+      --wait: #64748b;
+      --wait-bg: rgba(100, 116, 139, 0.1);
+      --wait-border: rgba(100, 116, 139, 0.22);
+
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+
+      --chart-bg: #f8fafc;
+      --chart-grid: rgba(15, 23, 42, 0.08);
+      --chart-text: #475569;
+      --chart-price: #0f172a;
+      --chart-ema: #d97706;
+      --chart-rsi: #0284c7;
+      --chart-tl: #db2777;
+
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    .segmented button.active.demo-active {
+      color: var(--warn);
+    }
+
+    .segmented button.active.live-active {
+      color: var(--buy-bright);
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toggle-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .toggle-pill input {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #06131f;
+    }
+
+    [data-theme="light"] .btn-primary {
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: var(--sell-bg);
+      border-color: var(--sell-border);
+      color: var(--sell-bright);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+      position: relative;
+    }
+
+    .key-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .key-dot.ready {
+      background: var(--buy);
+      box-shadow: 0 0 6px var(--buy);
+    }
+
+    .spin {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Status Bar */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      padding: 12px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+
+    .status-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-secondary);
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .meta-chip.demo {
+      background: var(--warn-bg);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--warn);
+    }
+
+    .meta-chip.live {
+      background: var(--buy-bg);
+      border-color: var(--buy-border);
+      color: var(--buy-bright);
+    }
+
+    .summary-counts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .count-pill.buy {
+      background: var(--buy-bg);
+      color: var(--buy-bright);
+      border: 1px solid var(--buy-border);
+    }
+
+    .count-pill.sell {
+      background: var(--sell-bg);
+      color: var(--sell-bright);
+      border: 1px solid var(--sell-border);
+    }
+
+    .count-pill.wait {
+      background: var(--wait-bg);
+      color: var(--wait);
+      border: 1px solid var(--wait-border);
+    }
+
+    /* Progress & Alert Banner */
+    .progress-box {
+      display: none;
+      padding: 13px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    .progress-box.visible {
+      display: block;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--buy));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+      width: 0%;
+    }
+
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      font-size: 13px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: var(--warn-bg);
+      color: var(--text-primary);
+    }
+
+    .alert-banner.visible {
+      display: flex;
+    }
+
+    .alert-banner.error {
+      border-color: var(--sell-border);
+      background: var(--sell-bg);
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .pair-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .pair-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .pair-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: transparent;
+    }
+
+    .pair-card.signal-BUY {
+      border-color: var(--buy-border);
+      box-shadow: var(--buy-glow);
+    }
+
+    .pair-card.signal-BUY::before {
+      background: linear-gradient(90deg, var(--buy), #34d399);
+    }
+
+    .pair-card.signal-SELL {
+      border-color: var(--sell-border);
+      box-shadow: var(--sell-glow);
+    }
+
+    .pair-card.signal-SELL::before {
+      background: linear-gradient(90deg, var(--sell), #fb7185);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pair-name {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+    }
+
+    .pair-date {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .signal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .signal-badge.BUY {
+      background: var(--buy);
+      color: #032117;
+      box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    [data-theme="light"] .signal-badge.BUY {
+      color: #ffffff;
+    }
+
+    .signal-badge.SELL {
+      background: var(--sell);
+      color: #ffffff;
+      box-shadow: 0 3px 12px rgba(239, 68, 68, 0.35);
+    }
+
+    .signal-badge.WAIT {
+      background: var(--wait-bg);
+      color: var(--wait);
+      border: 1px solid var(--wait-border);
+    }
+
+    .signal-badge.ERR {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .price-main {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .price-chg {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .price-chg.up {
+      color: var(--buy-bright);
+      background: var(--buy-bg);
+    }
+
+    .price-chg.down {
+      color: var(--sell-bright);
+      background: var(--sell-bg);
+    }
+
+    .metrics-block {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 11px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .metric-sub {
+      font-size: 11.5px;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    .pos-above {
+      color: var(--buy-bright);
+    }
+
+    .pos-below {
+      color: var(--sell-bright);
+    }
+
+    .qqe-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+    }
+
+    .qqe-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .qqe-values {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .qqe-item-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-rsi { background: var(--chart-rsi); }
+    .dot-tl { background: var(--chart-tl); }
+    .dot-ema { background: var(--chart-ema); }
+
+    .qqe-item-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .qqe-prev {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .qqe-note {
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .qqe-note.highlight-buy {
+      background: var(--buy-bg);
+      border-color: var(--buy-border);
+      color: var(--buy-bright);
+      font-weight: 600;
+    }
+
+    .qqe-note.highlight-sell {
+      background: var(--sell-bg);
+      border-color: var(--sell-border);
+      color: var(--sell-bright);
+      font-weight: 600;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding-top: 2px;
+    }
+
+    .chart-link {
+      color: var(--accent);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Table View */
+    .table-wrap {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow-x: auto;
+    }
+
+    .table-wrap.visible {
+      display: block;
+    }
+
+    .cards-grid.hidden {
+      display: none;
+    }
+
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+
+    table.summary-table th,
+    table.summary-table td {
+      padding: 13px 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    table.summary-table th {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: var(--bg-subtle);
+    }
+
+    table.summary-table tbody tr {
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    table.summary-table tbody tr:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    table.summary-table tbody tr.row-BUY {
+      background: rgba(16, 185, 129, 0.07);
+    }
+
+    table.summary-table tbody tr.row-SELL {
+      background: rgba(239, 68, 68, 0.07);
+    }
+
+    table.summary-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Legend Footer */
+    .legend-footer {
+      margin-top: 18px;
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px 20px;
+    }
+
+    .legend-footer strong {
+      color: var(--text-primary);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 9, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      padding: 20px 22px;
+    }
+
+    .modal.modal-chart {
+      max-width: 960px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Chart Modal Elements */
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .chart-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 9px 13px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+
+    .readout-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .readout-label {
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      background: var(--chart-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .recent-table-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table.recent-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      font-size: 12.5px;
+    }
+
+    table.recent-table th,
+    table.recent-table td {
+      padding: 8px 11px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.recent-table th:first-child,
+    table.recent-table td:first-child,
+    table.recent-table th:last-child,
+    table.recent-table td:last-child {
+      text-align: left;
+    }
+
+    table.recent-table th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    table.recent-table tr.bar-eval {
+      background: var(--accent-soft);
+    }
+
+    table.recent-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Responsive adjustments for iPad & Mobile */
+    @media (max-width: 900px) {
+      .container {
+        padding: 14px 14px 28px;
+      }
+      .header {
+        padding: 14px 15px;
+      }
+      .canvas-container {
+        height: 360px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+      .price-main {
+        font-size: 23px;
+      }
+      .canvas-container {
+        height: 320px;
+      }
+      .modal {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">W1</div>
+        <div>
+          <div class="brand-title">FX 週足シグナル監視</div>
+          <div class="brand-sub">QQE (14, 5, 4.238) × 週足 200EMA ダッシュボード</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <!-- Demo / Live Switch -->
+        <div class="segmented" role="group" aria-label="データモード切替">
+          <button id="btnModeDemo" type="button">デモ表示</button>
+          <button id="btnModeLive" type="button">ライブAPI</button>
+        </div>
+
+        <!-- Confirmed Bar Toggle -->
+        <label class="toggle-pill" title="今週の未確定週足を除外し、確定済みの週足のみでシグナルを判定します">
+          <input id="chkExcludeUnconfirmed" type="checkbox" checked />
+          <span>確定足のみ</span>
+        </label>
+
+        <!-- View Switch -->
+        <div class="segmented" role="group" aria-label="表示切替">
+          <button id="btnViewCards" type="button" class="active">カード</button>
+          <button id="btnViewTable" type="button">一覧</button>
+        </div>
+
+        <!-- Refresh Button -->
+        <button id="btnRefresh" type="button" class="btn btn-primary">
+          <span id="refreshIcon" aria-hidden="true">↻</span>
+          <span id="refreshLabel">更新</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btnSettings" type="button" class="btn btn-icon" title="APIキー・取得設定" aria-label="APIキー・取得設定">
+          ⚙
+          <span id="apiKeyDot" class="key-dot" title="APIキー未設定"></span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btnTheme" type="button" class="btn btn-icon" title="ダーク / ライト切替" aria-label="テーマ切替">
+          ☀
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Strip -->
+    <section class="status-strip">
+      <div class="status-meta">
+        <span id="sourceBadge" class="meta-chip demo">デモデータ</span>
+        <span>最終更新: <strong id="lastUpdated" class="num">--</strong></span>
+        <span id="barModeNote">判定基準: 確定足ベース（未確定の今週足を除外）</span>
+      </div>
+      <div class="summary-counts" id="summaryCounts">
+        <span class="count-pill buy">BUY: 0</span>
+        <span class="count-pill sell">SELL: 0</span>
+        <span class="count-pill wait">WAIT: 5</span>
+      </div>
+    </section>
+
+    <!-- Sequential Fetch Progress -->
+    <section id="progressBox" class="progress-box" aria-live="polite">
+      <div class="progress-top">
+        <div>
+          <strong id="progressTitle">データ取得中...</strong>
+          <span id="progressDetail" style="color: var(--text-secondary); margin-left: 8px;"></span>
+        </div>
+        <button id="btnCancelFetch" type="button" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">中止</button>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- Alert Banner -->
+    <section id="alertBanner" class="alert-banner" role="alert">
+      <div id="alertText"></div>
+      <div style="display: flex; gap: 8px;">
+        <button id="btnAlertOpenSettings" type="button" class="btn" style="padding: 5px 10px; font-size: 12px; display: none;">APIキー設定</button>
+        <button id="btnAlertSwitchDemo" type="button" class="btn" style="padding: 5px 10px; font-size: 12px; display: none;">デモ表示へ切替</button>
+      </div>
+    </section>
+
+    <!-- Cards Dashboard -->
+    <main>
+      <div id="cardsGrid" class="cards-grid"></div>
+
+      <!-- Table View -->
+      <div id="tableWrap" class="table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>通貨ペア</th>
+              <th>シグナル</th>
+              <th>判定週足</th>
+              <th>終値</th>
+              <th>200EMA / 位置</th>
+              <th>RSIndex (前回→今回)</th>
+              <th>Slow TL (前回→今回)</th>
+              <th>状況メモ</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- Strategy Legend -->
+    <footer class="legend-footer">
+      <div>
+        <strong>判定ルール（週足 W1 確定足ベース）:</strong><br />
+        <span class="pos-above">BUY</span>: 終値 &gt; 200EMA かつ RSIndex が Slow TL を下から上抜け ／
+        <span class="pos-below">SELL</span>: 終値 &lt; 200EMA かつ RSIndex が Slow TL を上から下抜け
+      </div>
+      <div>
+        <strong>QQE パラメータ（Glaz版）:</strong><br />
+        RSI(14) → EMA(5)平滑化 → ATR RSIをワイルダー平滑化(14 / EMA27相当)で2回平滑化 → Slow Factor = 4.238
+      </div>
+      <div>
+        <strong>データ取得とキャッシュ:</strong><br />
+        Twelve Data API（1week, 300本）を無料枠制限回避のため直列・間隔付きで取得し、APIキーと取得結果をブラウザの <code>localStorage</code> に保存します。
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div id="settingsModalTitle" class="modal-title">⚙ APIキー・取得設定</div>
+        <button id="btnCloseSettings" type="button" class="close-btn" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputApiKey">Twelve Data APIキー</label>
+        <div class="input-row">
+          <input
+            id="inputApiKey"
+            type="password"
+            class="text-input"
+            placeholder="例: a1b2c3d4e5f6..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="btnToggleKeyVis" type="button" class="btn" style="padding: 8px 11px;">表示</button>
+        </div>
+        <div class="form-hint">
+          入力したAPIキーはコード内に埋め込まれず、このブラウザの <code>localStorage</code> のみに保存されます。
+          無料キーは <a href="https://twelvedata.com/" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">Twelve Data</a> で発行できます（無料枠: 8リクエスト/分）。
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputDelaySec">通貨ペア間のリクエスト待機時間（秒）</label>
+        <input
+          id="inputDelaySec"
+          type="number"
+          class="text-input"
+          min="1"
+          max="20"
+          step="1"
+          value="9"
+          style="max-width: 140px;"
+        />
+        <div class="form-hint">
+          無料プランのレート制限（8回/分）を安全に回避するため、デフォルトは <strong>9秒</strong>（5通貨で約36秒）に設定されています。
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 18px;">
+        <div class="form-label">キャッシュ状態</div>
+        <div id="cacheInfoText" class="form-hint" style="margin-top: 0;">キャッシュはありません。</div>
+      </div>
+
+      <div class="modal-actions">
+        <div style="display: flex; gap: 8px;">
+          <button id="btnClearCache" type="button" class="btn" style="font-size: 12.5px;">キャッシュ削除</button>
+          <button id="btnClearApiKey" type="button" class="btn btn-danger" style="font-size: 12.5px;">キー削除</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btnCancelSettings" type="button" class="btn">キャンセル</button>
+          <button id="btnSaveSettings" type="button" class="btn btn-primary">保存して閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Detail Modal -->
+  <div id="chartModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal modal-chart" role="dialog" aria-modal="true" aria-labelledby="chartModalTitle">
+      <div class="modal-header">
+        <div id="chartModalTitle" class="modal-title">
+          <span id="chartPairName">USD/JPY</span>
+          <span id="chartSignalBadge" class="signal-badge WAIT">WAIT</span>
+          <span id="chartBarDateInfo" style="font-size: 12.5px; color: var(--text-secondary); font-weight: 500;"></span>
+        </div>
+        <button id="btnCloseChart" type="button" class="close-btn" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="chart-toolbar">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-price);"></span>週足終値</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-ema);"></span>200EMA</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-rsi);"></span>RSIndex (14,5)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-tl);"></span>Slow TL (4.238)</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <div class="segmented" role="group" aria-label="表示スタイル">
+            <button id="btnStyleLine" type="button" class="active">終値ライン</button>
+            <button id="btnStyleCandle" type="button">ローソク足</button>
+          </div>
+          <div class="segmented" role="group" aria-label="表示期間">
+            <button id="btnRange52" type="button" class="active">直近52週</button>
+            <button id="btnRange100" type="button">直近100週</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="chartReadout" class="chart-readout num"></div>
+
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="detailCanvas"></canvas>
+      </div>
+
+      <div class="recent-table-wrap">
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>週足日付</th>
+              <th>終値</th>
+              <th>200EMA</th>
+              <th>200EMA乖離</th>
+              <th>RSIndex</th>
+              <th>Slow TL</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody id="recentBarsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ============================================================
+       * 1. Constants & Storage Keys
+       * ============================================================ */
+      const PAIRS = [
+        { symbol: "USD/JPY", decimals: 3 },
+        { symbol: "EUR/USD", decimals: 5 },
+        { symbol: "EUR/JPY", decimals: 3 },
+        { symbol: "GBP/JPY", decimals: 3 },
+        { symbol: "AUD/JPY", decimals: 3 }
+      ];
+
+      const STORAGE_KEYS = {
+        API_KEY: "fx_w1_qqe_twelvedata_apikey",
+        CACHE: "fx_w1_qqe_twelvedata_cache_v1",
+        PREFS: "fx_w1_qqe_prefs_v1"
+      };
+
+      const QQE_PARAMS = {
+        RSI_PERIOD: 14,
+        SMOOTH_FACTOR: 5,
+        SLOW_FACTOR: 4.238,
+        EMA_PERIOD: 200
+      };
+
+      /* ============================================================
+       * 2. State
+       * ============================================================ */
+      const state = {
+        mode: "demo", // "demo" | "live"
+        excludeUnconfirmed: true,
+        viewMode: "cards", // "cards" | "table"
+        theme: "dark",
+        delaySec: 9,
+        apiKey: "",
+        liveCache: null, // { updatedAt: ISOString, pairs: { [symbol]: { bars: [...], error: null|string } } }
+        demoData: null,  // { generatedAt: ISOString, pairs: { [symbol]: { bars: [...], error: null } } }
+        analyses: {},    // { [symbol]: AnalysisResult }
+        isFetching: false,
+        abortController: null,
+        cancelRequested: false,
+        modalPair: null,
+        chartStyle: "line", // "line" | "candle"
+        chartRange: 52,     // 52 | 100
+        hoverIndex: null
+      };
+
+      /* ============================================================
+       * 3. Date & Confirmed Weekly Bar Helpers
+       * ============================================================ */
+      function parseYmdUtc(dateStr) {
+        const parts = String(dateStr).slice(0, 10).split("-").map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0));
+      }
+
+      function formatYmdUtc(dateObj) {
+        const y = dateObj.getUTCFullYear();
+        const m = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      /**
+       * Determines if a Twelve Data 1week bar represents the currently open (unconfirmed) FX week.
+       * FX weekly candle opens Sun ~22:00 UTC (Mon 07:00 JST) and closes Fri ~22:00 UTC (Sat 07:00 JST).
+       * Twelve Data timestamps 1week bars on the Monday (or Sunday) starting that week.
+       */
+      function isWeeklyBarUnconfirmed(barDateStr, nowDate = new Date()) {
+        const d = parseYmdUtc(barDateStr);
+        if (!d) return false;
+        const dow = d.getUTCDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+        const mondayMs = d.getTime() + (dow === 0 ? 1 : 1 - dow) * 86400000;
+        // Friday 22:00 UTC (4 days + 22 hours after Monday 00:00 UTC)
+        const weekCloseMs = mondayMs + (4 * 24 + 22) * 3600 * 1000;
+        return nowDate.getTime() < weekCloseMs;
+      }
+
+      function formatLocalDateTime(isoStr) {
+        if (!isoStr) return "--";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "--";
+        const y = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const da = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${y}/${mo}/${da} ${hh}:${mm}`;
+      }
+
+      /* ============================================================
+       * 4. Technical Indicator Engine (200EMA + Glaz QQE 14,5,4.238)
+       * ============================================================ */
+
+      /**
+       * Standard EMA (SMA-seeded at first `period` valid non-null values).
+       */
+      function calcEMA(values, period) {
+        const n = values.length;
+        const out = new Array(n).fill(null);
+        const alpha = 2 / (period + 1);
+
+        let sum = 0;
+        let count = 0;
+        let prevEma = null;
+
+        for (let i = 0; i < n; i++) {
+          const v = values[i];
+          if (v === null || Number.isNaN(v)) continue;
+
+          if (prevEma === null) {
+            sum += v;
+            count++;
+            if (count === period) {
+              prevEma = sum / period;
+              out[i] = prevEma;
+            }
+          } else {
+            prevEma = alpha * v + (1 - alpha) * prevEma;
+            out[i] = prevEma;
+          }
+        }
+        return out;
+      }
+
+      /**
+       * Wilder's RSI (period = 14)
+       */
+      function calcRSI(closes, period) {
+        const n = closes.length;
+        const out = new Array(n).fill(null);
+        if (n <= period) return out;
+
+        let gainSum = 0;
+        let lossSum = 0;
+        for (let i = 1; i <= period; i++) {
+          const diff = closes[i] - closes[i - 1];
+          if (diff >= 0) gainSum += diff;
+          else lossSum -= diff;
+        }
+
+        let avgGain = gainSum / period;
+        let avgLoss = lossSum / period;
+        out[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+
+        for (let i = period + 1; i < n; i++) {
+          const diff = closes[i] - closes[i - 1];
+          const gain = diff > 0 ? diff : 0;
+          const loss = diff < 0 ? -diff : 0;
+          avgGain = (avgGain * (period - 1) + gain) / period;
+          avgLoss = (avgLoss * (period - 1) + loss) / period;
+          out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+        }
+        return out;
+      }
+
+      /**
+       * Glaz QQE (RSI=14, SF=5, Slow Factor=4.238)
+       * Wilder's smoothing(14) is mathematically identical to EMA(2 * 14 - 1 = 27) since 2/(27+1) = 1/14.
+       */
+      function calcQQE(closes, rsiPeriod = 14, sf = 5, slowFactor = 4.238) {
+        const n = closes.length;
+        const wildersPeriod = rsiPeriod * 2 - 1; // 27 (alpha = 1/14)
+
+        const rsi = calcRSI(closes, rsiPeriod);
+        const rsIndex = calcEMA(rsi, sf);
+
+        const atrRsi = new Array(n).fill(null);
+        for (let i = 1; i < n; i++) {
+          if (rsIndex[i] !== null && rsIndex[i - 1] !== null) {
+            atrRsi[i] = Math.abs(rsIndex[i - 1] - rsIndex[i]);
+          }
+        }
+
+        const maAtrRsi = calcEMA(atrRsi, wildersPeriod);
+        const maAtrRsi2 = calcEMA(maAtrRsi, wildersPeriod);
+        const dar = maAtrRsi2.map(v => (v === null ? null : v * slowFactor));
+
+        const longband = new Array(n).fill(null);
+        const shortband = new Array(n).fill(null);
+        const trend = new Array(n).fill(null);
+        const slowTL = new Array(n).fill(null);
+
+        let firstValid = -1;
+        for (let i = 0; i < n; i++) {
+          if (rsIndex[i] !== null && dar[i] !== null) {
+            firstValid = i;
+            break;
+          }
+        }
+
+        if (firstValid === -1) {
+          return { rsIndex, slowTL, trend };
+        }
+
+        longband[firstValid] = rsIndex[firstValid] - dar[firstValid];
+        shortband[firstValid] = rsIndex[firstValid] + dar[firstValid];
+        trend[firstValid] = 1;
+        slowTL[firstValid] = longband[firstValid];
+
+        for (let i = firstValid + 1; i < n; i++) {
+          const currRS = rsIndex[i];
+          const prevRS = rsIndex[i - 1];
+          const currDar = dar[i];
+          const prevLB = longband[i - 1];
+          const prevSB = shortband[i - 1];
+
+          const newLB = currRS - currDar;
+          const newSB = currRS + currDar;
+
+          longband[i] = (prevRS > prevLB && currRS > prevLB) ? Math.max(prevLB, newLB) : newLB;
+          shortband[i] = (prevRS < prevSB && currRS < prevSB) ? Math.min(prevSB, newSB) : newSB;
+
+          const prev2LB = i >= firstValid + 2 ? longband[i - 2] : prevLB;
+          const prev2SB = i >= firstValid + 2 ? shortband[i - 2] : prevSB;
+
+          // Glaz Pine Script crossover logic:
+          // cross(RSIndex, shortband[1]) -> trend = 1
+          // cross(longband[1], RSIndex)  -> trend = -1
+          const crossShort =
+            (currRS > prevSB && prevRS <= prev2SB) ||
+            (currRS < prevSB && prevRS >= prev2SB);
+          const crossLong =
+            (prevLB > currRS && prev2LB <= prevRS) ||
+            (prevLB < currRS && prev2LB >= prevRS);
+
+          if (crossShort) {
+            trend[i] = 1;
+          } else if (crossLong) {
+            trend[i] = -1;
+          } else {
+            trend[i] = trend[i - 1];
+          }
+
+          slowTL[i] = trend[i] === 1 ? longband[i] : shortband[i];
+        }
+
+        return { rsIndex, slowTL, trend };
+      }
+
+      /**
+       * Normalizes raw Twelve Data values (newest-first -> oldest-first),
+       * optionally strips the unconfirmed latest weekly bar, calculates 200EMA + QQE,
+       * and evaluates BUY / SELL / WAIT on every bar as well as the latest confirmed bar.
+       */
+      function analyzePair(pairCfg, rawEntry, excludeUnconfirmed, nowDate = new Date()) {
+        if (!rawEntry || rawEntry.error) {
+          return {
+            symbol: pairCfg.symbol,
+            decimals: pairCfg.decimals,
+            status: "ERR",
+            error: rawEntry?.error || "データ未取得（更新ボタンを押して取得してください）",
+            bars: []
+          };
+        }
+
+        const rawBars = rawEntry.bars || [];
+        if (rawBars.length < 210) {
+          return {
+            symbol: pairCfg.symbol,
+            decimals: pairCfg.decimals,
+            status: "ERR",
+            error: `週足データが不足しています（取得: ${rawBars.length}本 / 必要: 210本以上）`,
+            bars: []
+          };
+        }
+
+        // Sort strictly ascending (oldest -> newest)
+        const sorted = rawBars
+          .map(b => ({
+            datetime: String(b.datetime).slice(0, 10),
+            open: Number(b.open),
+            high: Number(b.high),
+            low: Number(b.low),
+            close: Number(b.close)
+          }))
+          .filter(b => b.datetime && Number.isFinite(b.close))
+          .sort((a, b) => (a.datetime < b.datetime ? -1 : a.datetime > b.datetime ? 1 : 0));
+
+        const latestRaw = sorted[sorted.length - 1];
+        const latestIsUnconfirmed = isWeeklyBarUnconfirmed(latestRaw.datetime, nowDate);
+        const workingBars = (excludeUnconfirmed && latestIsUnconfirmed)
+          ? sorted.slice(0, -1)
+          : sorted.slice();
+
+        if (workingBars.length < 205) {
+          return {
+            symbol: pairCfg.symbol,
+            decimals: pairCfg.decimals,
+            status: "ERR",
+            error: `確定足データが不足しています（${workingBars.length}本）`,
+            bars: []
+          };
+        }
+
+        const closes = workingBars.map(b => b.close);
+        const ema200 = calcEMA(closes, QQE_PARAMS.EMA_PERIOD);
+        const { rsIndex, slowTL } = calcQQE(
+          closes,
+          QQE_PARAMS.RSI_PERIOD,
+          QQE_PARAMS.SMOOTH_FACTOR,
+          QQE_PARAMS.SLOW_FACTOR
+        );
+
+        const enriched = workingBars.map((b, i) => {
+          const e = ema200[i];
+          const r = rsIndex[i];
+          const tl = slowTL[i];
+          let signal = "WAIT";
+          let qqeCross = null; // "UP" | "DOWN" | null
+
+          if (i >= 1 && r !== null && tl !== null && rsIndex[i - 1] !== null && slowTL[i - 1] !== null) {
+            const crossUp = rsIndex[i - 1] <= slowTL[i - 1] && r > tl;
+            const crossDown = rsIndex[i - 1] >= slowTL[i - 1] && r < tl;
+            if (crossUp) qqeCross = "UP";
+            else if (crossDown) qqeCross = "DOWN";
+
+            if (e !== null) {
+              if (b.close > e && crossUp) signal = "BUY";
+              else if (b.close < e && crossDown) signal = "SELL";
+            }
+          }
+
+          return {
+            ...b,
+            ema200: e,
+            rsIndex: r,
+            slowTL: tl,
+            qqeCross,
+            signal
+          };
+        });
+
+        const lastIdx = enriched.length - 1;
+        const curr = enriched[lastIdx];
+        const prev = enriched[lastIdx - 1];
+
+        const emaDiffPct = curr.ema200 ? ((curr.close - curr.ema200) / curr.ema200) * 100 : null;
+        const weekChgPct = prev.close ? ((curr.close - prev.close) / prev.close) * 100 : 0;
+        const aboveEma = curr.ema200 !== null ? curr.close > curr.ema200 : null;
+        const qqeAboveTL = curr.rsIndex !== null && curr.slowTL !== null ? curr.rsIndex > curr.slowTL : null;
+
+        // Build contextual Japanese status note
+        let statusNote = "";
+        if (curr.signal === "BUY") {
+          statusNote = "200EMA上 ＋ QQE上抜け発生（買い条件合致）";
+        } else if (curr.signal === "SELL") {
+          statusNote = "200EMA下 ＋ QQE下抜け発生（売り条件合致）";
+        } else if (curr.qqeCross === "UP" && !aboveEma) {
+          statusNote = "QQE上抜け（200EMA下のため見送り）";
+        } else if (curr.qqeCross === "DOWN" && aboveEma) {
+          statusNote = "QQE下抜け（200EMA上のため見送り）";
+        } else if (aboveEma && qqeAboveTL) {
+          statusNote = "上昇トレンド継続中（クロス済み）";
+        } else if (!aboveEma && !qqeAboveTL) {
+          statusNote = "下降トレンド継続中（クロス済み）";
+        } else if (aboveEma && !qqeAboveTL) {
+          statusNote = "200EMA上で調整中（QQE上抜け待ち）";
+        } else {
+          statusNote = "200EMA下で戻り局面（QQE下抜け待ち）";
+        }
+
+        // Find how many weeks ago the last BUY/SELL happened
+        let lastSignalInfo = null;
+        for (let i = lastIdx; i >= Math.max(0, lastIdx - 52); i--) {
+          if (enriched[i].signal === "BUY" || enriched[i].signal === "SELL") {
+            lastSignalInfo = {
+              signal: enriched[i].signal,
+              weeksAgo: lastIdx - i,
+              datetime: enriched[i].datetime
+            };
+            break;
+          }
+        }
+
+        return {
+          symbol: pairCfg.symbol,
+          decimals: pairCfg.decimals,
+          status: curr.signal,
+          error: null,
+          bars: enriched,
+          curr,
+          prev,
+          aboveEma,
+          emaDiffPct,
+          weekChgPct,
+          qqeAboveTL,
+          statusNote,
+          lastSignalInfo,
+          excludedUnconfirmedBar: excludeUnconfirmed && latestIsUnconfirmed ? latestRaw.datetime : null,
+          latestIsUnconfirmed
+        };
+      }
+
+      /* ============================================================
+       * 5. Deterministic Realistic Demo Data Generator
+       * ============================================================ */
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      /**
+       * Generates 300 realistic weekly OHLC bars for each pair, with the final bar
+       * dated in the currently open week so the "確定足のみ" toggle can be tested immediately.
+       * All bars pass through the exact same analyzePair() engine as live API data.
+       */
+      function generateDemoData(nowDate = new Date()) {
+        // Compute current open trading week Monday (UTC)
+        // If now is Sat/Sun before next open (after Fri 22:00 UTC), advance to upcoming Monday
+        // so Demo mode always includes 1 unconfirmed bar for interactive testing.
+        const nowUtc = new Date(nowDate.getTime());
+        const dow = nowUtc.getUTCDay();
+        const curMonMs = Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate()) +
+          (dow === 0 ? 1 : 1 - dow) * 86400000;
+        const friCloseMs = curMonMs + (4 * 24 + 22) * 3600 * 1000;
+        const latestWeekMonMs = nowUtc.getTime() >= friCloseMs ? curMonMs + 7 * 86400000 : curMonMs;
+
+        const totalBars = 300;
+        const dates = [];
+        for (let i = totalBars - 1; i >= 0; i--) {
+          dates.push(formatYmdUtc(new Date(latestWeekMonMs - i * 7 * 86400000)));
+        }
+
+        function buildSeries({ seed, startPrice, vol, regimeFn, decimals }) {
+          const rng = createRng(seed);
+          const bars = [];
+          let price = startPrice;
+
+          for (let i = 0; i < totalBars; i++) {
+            const noise = (rng() + rng() + rng() - 1.5) * 0.9; // approx normal
+            const drift = regimeFn(i, totalBars);
+            const pctMove = drift + noise * vol;
+            const open = price;
+            const close = Math.max(price * (1 + pctMove), startPrice * 0.25);
+            const spread = Math.abs(close - open) + price * vol * (0.4 + rng() * 0.7);
+            const high = Math.max(open, close) + spread * (0.2 + rng() * 0.45);
+            const low = Math.min(open, close) - spread * (0.2 + rng() * 0.45);
+            price = close;
+
+            const factor = Math.pow(10, decimals);
+            bars.push({
+              datetime: dates[i],
+              open: Math.round(open * factor) / factor,
+              high: Math.round(high * factor) / factor,
+              low: Math.round(low * factor) / factor,
+              close: Math.round(close * factor) / factor
+            });
+          }
+          // Return descending order just like Twelve Data API to exercise the exact same sort pipeline
+          return bars.reverse();
+        }
+
+        // Scenarios tuned so confirmed bar (index 298) naturally triggers:
+        // - USD/JPY: BUY  (above 200EMA + QQE cross up on confirmed bar)
+        // - EUR/USD: WAIT (below 200EMA + QQE already bearish)
+        // - EUR/JPY: WAIT (above 200EMA + QQE bullish continuation)
+        // - GBP/JPY: SELL (below 200EMA + QQE cross down on confirmed bar)
+        // - AUD/JPY: WAIT (below 200EMA + QQE cross up -> filtered out by 200EMA!)
+        const pairs = {
+          "USD/JPY": {
+            error: null,
+            bars: buildSeries({
+              seed: 1042,
+              startPrice: 112.0,
+              vol: 0.0085,
+              decimals: 3,
+              regimeFn: (i) => {
+                if (i < 210) return 0.0017;       // steady long-term uptrend (well above 200EMA)
+                if (i < 276) return 0.0011;       // continued strength
+                if (i < 294) return -0.0048;      // pullback -> RSIndex drops below Slow TL
+                if (i < 298) return -0.0005;      // holds just under Slow TL
+                if (i === 298) return 0.0420;     // confirmed bar breaks cleanly above Slow TL -> BUY
+                return 0.0040;                    // current unconfirmed week
+              }
+            })
+          },
+          "EUR/USD": {
+            error: null,
+            bars: buildSeries({
+              seed: 2088,
+              startPrice: 1.155,
+              vol: 0.0068,
+              decimals: 5,
+              regimeFn: (i) => {
+                if (i < 160) return -0.0003;
+                if (i < 265) return -0.0002;
+                if (i < 282) return 0.0018;       // small bounce
+                if (i < 299) return -0.0032;      // sustained bearish leg (crossed down earlier -> WAIT)
+                return -0.0012;
+              }
+            })
+          },
+          "EUR/JPY": {
+            error: null,
+            bars: buildSeries({
+              seed: 3117,
+              startPrice: 131.5,
+              vol: 0.009,
+              decimals: 3,
+              regimeFn: (i) => {
+                if (i < 230) return 0.0013;       // uptrend above 200EMA
+                if (i < 260) return -0.0028;      // pullback
+                if (i < 284) return 0.0042;       // bullish cross happened earlier
+                if (i < 299) return 0.0024;       // steady uptrend -> WAIT (already crossed)
+                return 0.0018;
+              }
+            })
+          },
+          "GBP/JPY": {
+            error: null,
+            bars: buildSeries({
+              seed: 4291,
+              startPrice: 205.0,
+              vol: 0.0085,
+              decimals: 3,
+              regimeFn: (i) => {
+                if (i < 170) return -0.0003;      // high base
+                if (i < 262) return -0.0032;      // drops well below 200EMA
+                if (i < 288) return 0.0038;       // relief rally (stays under 200EMA) -> RSIndex > Slow TL
+                if (i < 298) return 0.0030;       // stays above Slow TL through 2本前
+                if (i === 298) return -0.0480;    // confirmed bar breaks cleanly below Slow TL -> SELL
+                return -0.0040;                   // current unconfirmed week
+              }
+            })
+          },
+          "AUD/JPY": {
+            error: null,
+            bars: buildSeries({
+              seed: 5519,
+              startPrice: 107.0,
+              vol: 0.0085,
+              decimals: 3,
+              regimeFn: (i) => {
+                if (i < 180) return -0.0003;
+                if (i < 276) return -0.0018;      // stays well below 200EMA
+                if (i < 294) return -0.0040;      // oversold dip -> RSIndex < Slow TL
+                if (i < 298) return -0.0030;      // remains below Slow TL through 2本前
+                if (i === 298) return 0.0460;     // QQE crosses up while still below 200EMA -> WAIT (filtered)
+                return 0.0025;
+              }
+            })
+          }
+        };
+
+        return {
+          generatedAt: nowDate.toISOString(),
+          pairs
+        };
+      }
+
+      /* ============================================================
+       * 6. Storage Persistence
+       * ============================================================ */
+      function loadFromStorage() {
+        try {
+          state.apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || "";
+        } catch (_) {
+          state.apiKey = "";
+        }
+
+        try {
+          const prefsRaw = localStorage.getItem(STORAGE_KEYS.PREFS);
+          if (prefsRaw) {
+            const prefs = JSON.parse(prefsRaw);
+            if (prefs.mode === "live" || prefs.mode === "demo") state.mode = prefs.mode;
+            if (typeof prefs.excludeUnconfirmed === "boolean") state.excludeUnconfirmed = prefs.excludeUnconfirmed;
+            if (prefs.viewMode === "cards" || prefs.viewMode === "table") state.viewMode = prefs.viewMode;
+            if (prefs.theme === "dark" || prefs.theme === "light") state.theme = prefs.theme;
+            if (Number.isFinite(prefs.delaySec) && prefs.delaySec >= 1 && prefs.delaySec <= 20) {
+              state.delaySec = prefs.delaySec;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const cacheRaw = localStorage.getItem(STORAGE_KEYS.CACHE);
+          if (cacheRaw) {
+            state.liveCache = JSON.parse(cacheRaw);
+          }
+        } catch (_) {
+          state.liveCache = null;
+        }
+
+        // If user has never set an API key and has no cached live data, default cleanly to Demo mode
+        if (state.mode === "live" && !state.apiKey && !state.liveCache) {
+          state.mode = "demo";
+        }
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify({
+            mode: state.mode,
+            excludeUnconfirmed: state.excludeUnconfirmed,
+            viewMode: state.viewMode,
+            theme: state.theme,
+            delaySec: state.delaySec
+          }));
+        } catch (_) {}
+      }
+
+      function saveApiKey(key) {
+        state.apiKey = key.trim();
+        try {
+          if (state.apiKey) localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
+          else localStorage.removeItem(STORAGE_KEYS.API_KEY);
+        } catch (_) {}
+      }
+
+      function saveLiveCache(cacheObj) {
+        state.liveCache = cacheObj;
+        try {
+          localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(cacheObj));
+        } catch (err) {
+          console.warn("Failed to persist cache to localStorage:", err);
+        }
+      }
+
+      function clearLiveCache() {
+        state.liveCache = null;
+        try {
+          localStorage.removeItem(STORAGE_KEYS.CACHE);
+        } catch (_) {}
+      }
+
+      /* ============================================================
+       * 7. Twelve Data Sequential Fetcher (Rate-Limit Safe)
+       * ============================================================ */
+      function sleepWithCountdown(seconds, onTick, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
+          let remaining = seconds;
+          onTick(remaining);
+
+          const timer = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+              clearInterval(timer);
+              resolve();
+            } else {
+              onTick(remaining);
+            }
+          }, 1000);
+
+          if (signal) {
+            signal.addEventListener("abort", () => {
+              clearInterval(timer);
+              reject(new DOMException("Aborted", "AbortError"));
+            }, { once: true });
+          }
+        });
+      }
+
+      async function fetchPairFromTwelveData(symbol, apiKey, signal) {
+        const url = `https://api.twelvedata.com/time_series?symbol=${symbol}&interval=1week&outputsize=300&apikey=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, { signal });
+        if (!resp.ok) {
+          throw new Error(`HTTPエラー (${resp.status})`);
+        }
+        const json = await resp.json();
+        if (json.status === "error" || !Array.isArray(json.values)) {
+          const msg = json.message || "APIレスポンスが不正です";
+          throw new Error(msg);
+        }
+        return json.values.map(v => ({
+          datetime: v.datetime,
+          open: Number(v.open),
+          high: Number(v.high),
+          low: Number(v.low),
+          close: Number(v.close)
+        }));
+      }
+
+      async function fetchAllLivePairs() {
+        if (state.isFetching) return;
+
+        if (!state.apiKey) {
+          showAlert("Twelve Data APIキーが設定されていません。右上の歯車ボタンからキーを入力するか、デモ表示をご利用ください。", false, true, true);
+          openSettingsModal();
+          return;
+        }
+
+        state.mode = "live";
+        savePrefs();
+        syncControlsUI();
+        hideAlert();
+
+        state.isFetching = true;
+        state.cancelRequested = false;
+        state.abortController = new AbortController();
+        setFetchingUI(true);
+
+        const nextPairs = state.liveCache?.pairs ? { ...state.liveCache.pairs } : {};
+        let successCount = 0;
+        let errorMessages = [];
+
+        try {
+          for (let i = 0; i < PAIRS.length; i++) {
+            const pair = PAIRS[i];
+            if (state.cancelRequested) break;
+
+            updateProgress(
+              (i / PAIRS.length) * 100,
+              `取得中 (${i + 1}/${PAIRS.length}): ${pair.symbol}`,
+              "Twelve Data API にリクエスト中..."
+            );
+
+            try {
+              const bars = await fetchPairFromTwelveData(pair.symbol, state.apiKey, state.abortController.signal);
+              nextPairs[pair.symbol] = { bars, error: null };
+              successCount++;
+
+              // Save incrementally so partial progress is never lost
+              saveLiveCache({
+                updatedAt: new Date().toISOString(),
+                pairs: nextPairs
+              });
+              recomputeAndRender();
+            } catch (err) {
+              if (err.name === "AbortError") {
+                state.cancelRequested = true;
+                break;
+              }
+              const msg = err.message || "取得に失敗しました";
+              nextPairs[pair.symbol] = {
+                bars: nextPairs[pair.symbol]?.bars || [],
+                error: msg
+              };
+              errorMessages.push(`${pair.symbol}: ${msg}`);
+              saveLiveCache({
+                updatedAt: new Date().toISOString(),
+                pairs: nextPairs
+              });
+              recomputeAndRender();
+            }
+
+            // Wait between requests to respect Twelve Data free tier rate limit
+            if (i < PAIRS.length - 1 && !state.cancelRequested) {
+              const nextPair = PAIRS[i + 1];
+              try {
+                await sleepWithCountdown(
+                  state.delaySec,
+                  (rem) => {
+                    updateProgress(
+                      ((i + 1) / PAIRS.length) * 100,
+                      `取得済み (${i + 1}/${PAIRS.length}) — 次: ${nextPair.symbol}`,
+                      `レート制限回避のため待機中... あと ${rem}秒`
+                    );
+                  },
+                  state.abortController.signal
+                );
+              } catch (err) {
+                if (err.name === "AbortError") {
+                  state.cancelRequested = true;
+                  break;
+                }
+              }
+            }
+          }
+
+          updateProgress(100, "更新完了", `${successCount}/${PAIRS.length} 通貨ペアを取得しました`);
+
+          if (state.cancelRequested) {
+            showAlert(`取得を途中で中止しました（${successCount}/${PAIRS.length} 通貨取得済み）。`, false, false, false);
+          } else if (errorMessages.length > 0) {
+            showAlert(`一部通貨の取得でエラーが発生しました: ${errorMessages[0]}`, true, true, true);
+          }
+        } finally {
+          state.isFetching = false;
+          state.abortController = null;
+          setTimeout(() => {
+            if (!state.isFetching) setFetchingUI(false);
+          }, 700);
+          recomputeAndRender();
+        }
+      }
+
+      /* ============================================================
+       * 8. Rendering Dashboard (Cards + Table + Status)
+       * ============================================================ */
+      const $ = (id) => document.getElementById(id);
+
+      function fmtPrice(val, decimals) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+        return val.toFixed(decimals);
+      }
+
+      function fmtNum(val, decimals = 2) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+        return val.toFixed(decimals);
+      }
+
+      function fmtPct(val) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+        const sign = val >= 0 ? "+" : "";
+        return `${sign}${val.toFixed(2)}%`;
+      }
+
+      function signalBadgeText(status) {
+        if (status === "BUY") return "▲ BUY 買い";
+        if (status === "SELL") return "▼ SELL 売り";
+        if (status === "ERR") return "⚠ 未取得";
+        return "● WAIT 待機";
+      }
+
+      function recomputeAndRender() {
+        if (!state.demoData) {
+          state.demoData = generateDemoData();
+        }
+
+        const activeDataset = state.mode === "demo" ? state.demoData : state.liveCache;
+        const now = new Date();
+
+        let buyCount = 0;
+        let sellCount = 0;
+        let waitCount = 0;
+
+        for (const pair of PAIRS) {
+          const entry = activeDataset?.pairs?.[pair.symbol] || null;
+          const result = analyzePair(pair, entry, state.excludeUnconfirmed, now);
+          state.analyses[pair.symbol] = result;
+          if (result.status === "BUY") buyCount++;
+          else if (result.status === "SELL") sellCount++;
+          else waitCount++;
+        }
+
+        renderStatusBar(buyCount, sellCount, waitCount);
+        renderCards();
+        renderTable();
+
+        if (state.modalPair && $("chartModal").classList.contains("open")) {
+          renderChartModal(state.modalPair);
+        }
+      }
+
+      function renderStatusBar(buyCount, sellCount, waitCount) {
+        const badge = $("sourceBadge");
+        if (state.mode === "demo") {
+          badge.className = "meta-chip demo";
+          badge.textContent = "デモデータ表示中";
+          $("lastUpdated").textContent = formatLocalDateTime(state.demoData?.generatedAt) + "（デモ）";
+        } else {
+          badge.className = "meta-chip live";
+          badge.textContent = state.liveCache ? "Twelve Data（キャッシュ済）" : "Twelve Data（未取得）";
+          $("lastUpdated").textContent = state.liveCache?.updatedAt
+            ? formatLocalDateTime(state.liveCache.updatedAt)
+            : "未取得";
+        }
+
+        $("barModeNote").textContent = state.excludeUnconfirmed
+          ? "判定基準: 確定足ベース（今週の未確定足を除外）"
+          : "判定基準: 最新週足を含む（未確定足も反映）";
+
+        $("summaryCounts").innerHTML = `
+          <span class="count-pill buy">BUY: ${buyCount}</span>
+          <span class="count-pill sell">SELL: ${sellCount}</span>
+          <span class="count-pill wait">WAIT: ${waitCount}</span>
+        `;
+
+        // Live mode hint when no cache exists yet
+        if (state.mode === "live" && !state.liveCache && !state.isFetching) {
+          if (!state.apiKey) {
+            showAlert("ライブAPIモードです。右上の⚙ボタンから Twelve Data APIキーを設定して「更新」を押してください。", false, true, true);
+          } else {
+            showAlert("ライブデータが未取得です。右上の「更新」ボタンを押すと5通貨の週足データを順番に取得します。", false, false, true);
+          }
+        } else if (state.mode === "demo" && !state.isFetching) {
+          hideAlert();
+        }
+      }
+
+      function renderCards() {
+        const grid = $("cardsGrid");
+        grid.innerHTML = "";
+
+        for (const pair of PAIRS) {
+          const a = state.analyses[pair.symbol];
+          const card = document.createElement("article");
+          card.className = `pair-card signal-${a.status}`;
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `${pair.symbol} の詳細チャートを開く`);
+
+          if (a.status === "ERR") {
+            card.innerHTML = `
+              <div class="card-top">
+                <div>
+                  <div class="pair-name">${a.symbol}</div>
+                  <div class="pair-date">週足 W1</div>
+                </div>
+                <span class="signal-badge ERR">${signalBadgeText("ERR")}</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary); padding: 14px 0;">
+                ${escapeHtml(a.error)}
+              </div>
+            `;
+            card.addEventListener("click", () => {
+              if (!state.apiKey && state.mode === "live") openSettingsModal();
+            });
+            grid.appendChild(card);
+            continue;
+          }
+
+          const c = a.curr;
+          const p = a.prev;
+          const chgClass = a.weekChgPct >= 0 ? "up" : "down";
+          const emaPosClass = a.aboveEma ? "pos-above" : "pos-below";
+          const emaPosLabel = a.aboveEma ? "200EMAより上" : "200EMAより下";
+          const qqeStateClass = a.qqeAboveTL ? "pos-above" : "pos-below";
+          const qqeStateLabel = a.qqeAboveTL ? "RSIndex > Slow TL" : "RSIndex < Slow TL";
+          const noteClass = a.status === "BUY" ? "highlight-buy" : a.status === "SELL" ? "highlight-sell" : "";
+
+          const lastSigText = a.lastSignalInfo
+            ? (a.lastSignalInfo.weeksAgo === 0
+                ? `今週 ${a.lastSignalInfo.signal} 点灯`
+                : `直近シグナル: ${a.lastSignalInfo.weeksAgo}週前 (${a.lastSignalInfo.signal})`)
+            : "過去52週シグナルなし";
+
+          card.innerHTML = `
+            <div class="card-top">
+              <div>
+                <div class="pair-name">${a.symbol}</div>
+                <div class="pair-date">
+                  判定週足: <span class="num">${c.datetime}</span>${a.excludedUnconfirmedBar ? "（確定足）" : (a.latestIsUnconfirmed ? "（未確定足含む）" : "（確定足）")}
+                </div>
+              </div>
+              <span class="signal-badge ${a.status}">${signalBadgeText(a.status)}</span>
+            </div>
+
+            <div class="price-row">
+              <div class="price-main num">${fmtPrice(c.close, a.decimals)}</div>
+              <span class="price-chg num ${chgClass}">前週比 ${fmtPct(a.weekChgPct)}</span>
+            </div>
+
+            <div class="metrics-block">
+              <div class="metric-box">
+                <div class="metric-label">
+                  <span><span class="dot dot-ema"></span> 週足 200EMA</span>
+                </div>
+                <div class="metric-val num">${fmtPrice(c.ema200, a.decimals)}</div>
+                <div class="metric-sub ${emaPosClass}">${emaPosLabel} (${fmtPct(a.emaDiffPct)})</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label"><span>QQE 状態</span></div>
+                <div class="metric-val ${qqeStateClass}" style="font-size: 13.5px; margin-top: 2px;">${qqeStateLabel}</div>
+                <div class="metric-sub num" style="color: var(--text-secondary);">差: ${(c.rsIndex - c.slowTL >= 0 ? "+" : "") + fmtNum(c.rsIndex - c.slowTL, 2)}</div>
+              </div>
+            </div>
+
+            <div class="qqe-box">
+              <div class="qqe-header">
+                <span>QQE (14, 5, 4.238) 数値比較</span>
+                <span class="num" style="font-size: 11px;">2本前 → 1本前</span>
+              </div>
+              <div class="qqe-values">
+                <div>
+                  <div class="qqe-item-label"><span class="dot dot-rsi"></span> RSIndex</div>
+                  <div class="qqe-item-val num">${fmtNum(c.rsIndex, 2)}</div>
+                  <div class="qqe-prev num">前回 ${fmtNum(p.rsIndex, 2)}</div>
+                </div>
+                <div>
+                  <div class="qqe-item-label"><span class="dot dot-tl"></span> Slow TL</div>
+                  <div class="qqe-item-val num">${fmtNum(c.slowTL, 2)}</div>
+                  <div class="qqe-prev num">前回 ${fmtNum(p.slowTL, 2)}</div>
+                </div>
+              </div>
+              <div class="qqe-note ${noteClass}">
+                <span>${escapeHtml(a.statusNote)}</span>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <span>${lastSigText}</span>
+              <span class="chart-link">チャートを見る →</span>
+            </div>
+          `;
+
+          card.addEventListener("click", () => openChartModal(pair.symbol));
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openChartModal(pair.symbol);
+            }
+          });
+          grid.appendChild(card);
+        }
+      }
+
+      function renderTable() {
+        const tbody = $("tableBody");
+        tbody.innerHTML = "";
+
+        for (const pair of PAIRS) {
+          const a = state.analyses[pair.symbol];
+          const tr = document.createElement("tr");
+          tr.className = `row-${a.status}`;
+
+          if (a.status === "ERR") {
+            tr.innerHTML = `
+              <td><strong>${a.symbol}</strong></td>
+              <td><span class="signal-badge ERR">${signalBadgeText("ERR")}</span></td>
+              <td colspan="6" style="color: var(--text-secondary);">${escapeHtml(a.error)}</td>
+            `;
+            tbody.appendChild(tr);
+            continue;
+          }
+
+          const c = a.curr;
+          const p = a.prev;
+          const emaPosClass = a.aboveEma ? "pos-above" : "pos-below";
+
+          tr.innerHTML = `
+            <td><strong>${a.symbol}</strong></td>
+            <td><span class="signal-badge ${a.status}">${signalBadgeText(a.status)}</span></td>
+            <td class="num">${c.datetime}</td>
+            <td class="num"><strong>${fmtPrice(c.close, a.decimals)}</strong></td>
+            <td class="num">
+              ${fmtPrice(c.ema200, a.decimals)}
+              <span class="${emaPosClass}" style="font-size: 12px; font-weight: 700; margin-left: 4px;">
+                (${a.aboveEma ? "上" : "下"} ${fmtPct(a.emaDiffPct)})
+              </span>
+            </td>
+            <td class="num">${fmtNum(p.rsIndex, 2)} → <strong>${fmtNum(c.rsIndex, 2)}</strong></td>
+            <td class="num">${fmtNum(p.slowTL, 2)} → <strong>${fmtNum(c.slowTL, 2)}</strong></td>
+            <td style="font-size: 12.5px; color: var(--text-secondary);">${escapeHtml(a.statusNote)}</td>
+          `;
+
+          tr.addEventListener("click", () => openChartModal(pair.symbol));
+          tbody.appendChild(tr);
+        }
+      }
+
+      /* ============================================================
+       * 9. Chart Detail Modal & High-DPI Dual-Pane Canvas Renderer
+       * ============================================================ */
+      function openChartModal(symbol) {
+        const a = state.analyses[symbol];
+        if (!a || a.status === "ERR") return;
+        state.modalPair = symbol;
+        state.hoverIndex = null;
+        $("chartModal").classList.add("open");
+        $("chartModal").setAttribute("aria-hidden", "false");
+        renderChartModal(symbol);
+      }
+
+      function closeChartModal() {
+        $("chartModal").classList.remove("open");
+        $("chartModal").setAttribute("aria-hidden", "true");
+        state.modalPair = null;
+        state.hoverIndex = null;
+      }
+
+      function renderChartModal(symbol) {
+        const a = state.analyses[symbol];
+        if (!a || a.status === "ERR") return;
+
+        $("chartPairName").textContent = a.symbol;
+        const badge = $("chartSignalBadge");
+        badge.className = `signal-badge ${a.status}`;
+        badge.textContent = signalBadgeText(a.status);
+        $("chartBarDateInfo").textContent = `判定週足: ${a.curr.datetime}${a.excludedUnconfirmedBar ? `（未確定 ${a.excludedUnconfirmedBar} は除外済）` : ""}`;
+
+        $("btnStyleLine").classList.toggle("active", state.chartStyle === "line");
+        $("btnStyleCandle").classList.toggle("active", state.chartStyle === "candle");
+        $("btnRange52").classList.toggle("active", state.chartRange === 52);
+        $("btnRange100").classList.toggle("active", state.chartRange === 100);
+
+        const slice = a.bars.slice(-state.chartRange);
+        const focusIdx = state.hoverIndex !== null && state.hoverIndex < slice.length
+          ? state.hoverIndex
+          : slice.length - 1;
+        updateChartReadout(a, slice[focusIdx]);
+        drawDualChart(a, slice, state.hoverIndex);
+        renderRecentBarsTable(a);
+      }
+
+      function updateChartReadout(analysis, bar) {
+        if (!bar) return;
+        const emaDiff = bar.ema200 ? ((bar.close - bar.ema200) / bar.ema200) * 100 : null;
+        const emaClass = bar.ema200 !== null ? (bar.close > bar.ema200 ? "pos-above" : "pos-below") : "";
+        $("chartReadout").innerHTML = `
+          <span class="readout-item"><span class="readout-label">日付</span><strong>${bar.datetime}</strong></span>
+          <span class="readout-item"><span class="readout-label">終値</span><strong>${fmtPrice(bar.close, analysis.decimals)}</strong></span>
+          <span class="readout-item"><span class="readout-label">200EMA</span><strong style="color: var(--chart-ema);">${fmtPrice(bar.ema200, analysis.decimals)}</strong> <span class="${emaClass}">(${fmtPct(emaDiff)})</span></span>
+          <span class="readout-item"><span class="readout-label">RSIndex</span><strong style="color: var(--chart-rsi);">${fmtNum(bar.rsIndex, 2)}</strong></span>
+          <span class="readout-item"><span class="readout-label">Slow TL</span><strong style="color: var(--chart-tl);">${fmtNum(bar.slowTL, 2)}</strong></span>
+        `;
+      }
+
+      function renderRecentBarsTable(a) {
+        const tbody = $("recentBarsBody");
+        const recent = a.bars.slice(-6).reverse();
+        tbody.innerHTML = recent.map((b, idx) => {
+          const diffPct = b.ema200 ? ((b.close - b.ema200) / b.ema200) * 100 : null;
+          const tag = idx === 0 ? "（1本前・判定足）" : idx === 1 ? "（2本前・比較足）" : "";
+          const rowCls = idx <= 1 ? "bar-eval" : "";
+          const diffCls = diffPct >= 0 ? "pos-above" : "pos-below";
+          return `
+            <tr class="${rowCls}">
+              <td class="num">${b.datetime}<span style="color: var(--text-muted); font-size: 11px;"> ${tag}</span></td>
+              <td class="num">${fmtPrice(b.close, a.decimals)}</td>
+              <td class="num">${fmtPrice(b.ema200, a.decimals)}</td>
+              <td class="num ${diffCls}">${fmtPct(diffPct)}</td>
+              <td class="num">${fmtNum(b.rsIndex, 2)}</td>
+              <td class="num">${fmtNum(b.slowTL, 2)}</td>
+              <td><span class="signal-badge ${b.signal}" style="padding: 2px 8px; font-size: 11px;">${b.signal}</span></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function getCssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function drawDualChart(analysis, bars, hoverIdx) {
+        const container = $("canvasContainer");
+        const canvas = $("detailCanvas");
+        const rect = container.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width));
+        const height = Math.max(260, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const colors = {
+          bg: getCssVar("--chart-bg"),
+          grid: getCssVar("--chart-grid"),
+          text: getCssVar("--chart-text"),
+          price: getCssVar("--chart-price"),
+          ema: getCssVar("--chart-ema"),
+          rsi: getCssVar("--chart-rsi"),
+          tl: getCssVar("--chart-tl"),
+          buy: getCssVar("--buy"),
+          sell: getCssVar("--sell"),
+          border: getCssVar("--border")
+        };
+
+        ctx.fillStyle = colors.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        const padL = 14;
+        const padR = 68;
+        const padT = 18;
+        const padB = 26;
+        const gap = 22;
+
+        const plotW = width - padL - padR;
+        const totalPlotH = height - padT - padB - gap;
+        const topH = Math.floor(totalPlotH * 0.62);
+        const botH = totalPlotH - topH;
+        const topY = padT;
+        const botY = padT + topH + gap;
+
+        const n = bars.length;
+        const xFor = (i) => padL + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+
+        // --- Upper Pane: Price + 200EMA ---
+        let minP = Infinity;
+        let maxP = -Infinity;
+        for (const b of bars) {
+          if (state.chartStyle === "candle") {
+            minP = Math.min(minP, b.low);
+            maxP = Math.max(maxP, b.high);
+          } else {
+            minP = Math.min(minP, b.close);
+            maxP = Math.max(maxP, b.close);
+          }
+          if (b.ema200 !== null) {
+            minP = Math.min(minP, b.ema200);
+            maxP = Math.max(maxP, b.ema200);
+          }
+        }
+        const padP = (maxP - minP || 1) * 0.08;
+        minP -= padP;
+        maxP += padP;
+        const yPrice = (v) => topY + ((maxP - v) / (maxP - minP)) * topH;
+
+        // Horizontal grid & Y-axis labels (Price)
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const priceSteps = 4;
+        for (let s = 0; s <= priceSteps; s++) {
+          const v = maxP - ((maxP - minP) * s) / priceSteps;
+          const y = Math.round(topY + (topH * s) / priceSteps) + 0.5;
+          ctx.strokeStyle = colors.grid;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = colors.text;
+          ctx.fillText(fmtPrice(v, analysis.decimals), padL + plotW + 6, y);
+        }
+
+        // Pane labels
+        ctx.fillStyle = colors.text;
+        ctx.font = "600 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("週足終値 + 200EMA", padL + 4, topY + 8);
+        ctx.fillText("QQE (14, 5, 4.238) — RSIndex / Slow TL", padL + 4, botY - 9);
+
+        // Divider between panes
+        ctx.strokeStyle = colors.border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, topY + topH + gap / 2);
+        ctx.lineTo(width - padR, topY + topH + gap / 2);
+        ctx.stroke();
+
+        // Draw Price (Candlesticks or Close Line)
+        if (state.chartStyle === "candle") {
+          const candleW = Math.max(2, Math.min(8, (plotW / n) * 0.65));
+          for (let i = 0; i < n; i++) {
+            const b = bars[i];
+            const x = xFor(i);
+            const isUp = b.close >= b.open;
+            ctx.strokeStyle = isUp ? colors.buy : colors.sell;
+            ctx.fillStyle = isUp ? colors.buy : colors.sell;
+            ctx.lineWidth = 1.2;
+
+            ctx.beginPath();
+            ctx.moveTo(x, yPrice(b.high));
+            ctx.lineTo(x, yPrice(b.low));
+            ctx.stroke();
+
+            const oY = yPrice(b.open);
+            const cY = yPrice(b.close);
+            const bodyY = Math.min(oY, cY);
+            const bodyH = Math.max(1.5, Math.abs(cY - oY));
+            ctx.fillRect(x - candleW / 2, bodyY, candleW, bodyH);
+          }
+        } else {
+          // Subtle area fill under close line
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            const x = xFor(i);
+            const y = yPrice(bars[i].close);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineTo(xFor(n - 1), topY + topH);
+          ctx.lineTo(xFor(0), topY + topH);
+          ctx.closePath();
+          const grad = ctx.createLinearGradient(0, topY, 0, topY + topH);
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+          grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Close line
+          ctx.strokeStyle = colors.price;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) {
+            const x = xFor(i);
+            const y = yPrice(bars[i].close);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Draw 200EMA Line
+        ctx.strokeStyle = colors.ema;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let emaStarted = false;
+        for (let i = 0; i < n; i++) {
+          if (bars[i].ema200 === null) continue;
+          const x = xFor(i);
+          const y = yPrice(bars[i].ema200);
+          if (!emaStarted) {
+            ctx.moveTo(x, y);
+            emaStarted = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+
+        // Draw BUY / SELL Signal Markers on Upper Pane
+        for (let i = 0; i < n; i++) {
+          const b = bars[i];
+          if (b.signal !== "BUY" && b.signal !== "SELL") continue;
+          const x = xFor(i);
+          const y = yPrice(b.close);
+          ctx.fillStyle = b.signal === "BUY" ? colors.buy : colors.sell;
+          ctx.beginPath();
+          if (b.signal === "BUY") {
+            ctx.moveTo(x, y + 6);
+            ctx.lineTo(x - 5.5, y + 15);
+            ctx.lineTo(x + 5.5, y + 15);
+          } else {
+            ctx.moveTo(x, y - 6);
+            ctx.lineTo(x - 5.5, y - 15);
+            ctx.lineTo(x + 5.5, y - 15);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // --- Lower Pane: QQE (RSIndex & Slow TL) ---
+        let minQ = 30;
+        let maxQ = 70;
+        for (const b of bars) {
+          if (b.rsIndex !== null) {
+            minQ = Math.min(minQ, b.rsIndex);
+            maxQ = Math.max(maxQ, b.rsIndex);
+          }
+          if (b.slowTL !== null) {
+            minQ = Math.min(minQ, b.slowTL);
+            maxQ = Math.max(maxQ, b.slowTL);
+          }
+        }
+        minQ = Math.max(0, Math.floor((minQ - 5) / 5) * 5);
+        maxQ = Math.min(100, Math.ceil((maxQ + 5) / 5) * 5);
+        const yQqe = (v) => botY + ((maxQ - v) / (maxQ - minQ || 1)) * botH;
+
+        // Horizontal guides (30, 50, 70)
+        const refLevels = [30, 50, 70].filter(v => v >= minQ && v <= maxQ);
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const lv of refLevels) {
+          const y = Math.round(yQqe(lv)) + 0.5;
+          ctx.save();
+          ctx.strokeStyle = lv === 50 ? colors.border : colors.grid;
+          ctx.setLineDash(lv === 50 ? [4, 4] : [2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = colors.text;
+          ctx.fillText(String(lv), padL + plotW + 6, y);
+        }
+
+        // Fill between RSIndex and Slow TL segment-by-segment
+        for (let i = 1; i < n; i++) {
+          const b0 = bars[i - 1];
+          const b1 = bars[i];
+          if (b0.rsIndex === null || b0.slowTL === null || b1.rsIndex === null || b1.slowTL === null) continue;
+          const bull = b1.rsIndex >= b1.slowTL;
+          ctx.fillStyle = bull ? "rgba(16, 185, 129, 0.13)" : "rgba(239, 68, 68, 0.13)";
+          ctx.beginPath();
+          ctx.moveTo(xFor(i - 1), yQqe(b0.rsIndex));
+          ctx.lineTo(xFor(i), yQqe(b1.rsIndex));
+          ctx.lineTo(xFor(i), yQqe(b1.slowTL));
+          ctx.lineTo(xFor(i - 1), yQqe(b0.slowTL));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Draw Slow TL
+        ctx.save();
+        ctx.strokeStyle = colors.tl;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        let tlStarted = false;
+        for (let i = 0; i < n; i++) {
+          if (bars[i].slowTL === null) continue;
+          const x = xFor(i);
+          const y = yQqe(bars[i].slowTL);
+          if (!tlStarted) { ctx.moveTo(x, y); tlStarted = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw RSIndex
+        ctx.strokeStyle = colors.rsi;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let rsStarted = false;
+        for (let i = 0; i < n; i++) {
+          if (bars[i].rsIndex === null) continue;
+          const x = xFor(i);
+          const y = yQqe(bars[i].rsIndex);
+          if (!rsStarted) { ctx.moveTo(x, y); rsStarted = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Draw QQE Crossover Dots
+        for (let i = 0; i < n; i++) {
+          const b = bars[i];
+          if (!b.qqeCross || b.rsIndex === null) continue;
+          const x = xFor(i);
+          const y = yQqe(b.rsIndex);
+          ctx.fillStyle = b.qqeCross === "UP" ? colors.buy : colors.sell;
+          ctx.beginPath();
+          ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // X-axis date ticks
+        ctx.fillStyle = colors.text;
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const tickCount = Math.min(6, n);
+        for (let t = 0; t < tickCount; t++) {
+          const idx = Math.round((t * (n - 1)) / Math.max(1, tickCount - 1));
+          const x = xFor(idx);
+          const label = bars[idx].datetime.slice(2); // YY-MM-DD
+          ctx.fillText(label, Math.max(padL + 28, Math.min(padL + plotW - 28, x)), botY + botH + 7);
+        }
+
+        // Hover crosshair
+        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < n) {
+          const b = bars[hoverIdx];
+          const x = Math.round(xFor(hoverIdx)) + 0.5;
+          ctx.save();
+          ctx.strokeStyle = colors.text;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x, topY);
+          ctx.lineTo(x, botY + botH);
+          ctx.stroke();
+          ctx.restore();
+
+          // Highlight points
+          ctx.fillStyle = colors.price;
+          ctx.beginPath();
+          ctx.arc(x, yPrice(b.close), 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (b.rsIndex !== null) {
+            ctx.fillStyle = colors.rsi;
+            ctx.beginPath();
+            ctx.arc(x, yQqe(b.rsIndex), 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function handleCanvasPointer(clientX) {
+        if (!state.modalPair) return;
+        const a = state.analyses[state.modalPair];
+        if (!a || a.status === "ERR") return;
+        const slice = a.bars.slice(-state.chartRange);
+        const rect = $("canvasContainer").getBoundingClientRect();
+        const padL = 14;
+        const padR = 68;
+        const plotW = Math.max(1, rect.width - padL - padR);
+        const relX = Math.max(0, Math.min(plotW, clientX - rect.left - padL));
+        const idx = Math.round((relX / plotW) * (slice.length - 1));
+        if (idx !== state.hoverIndex) {
+          state.hoverIndex = idx;
+          updateChartReadout(a, slice[idx]);
+          drawDualChart(a, slice, idx);
+        }
+      }
+
+      /* ============================================================
+       * 10. UI Helpers & Modals
+       * ============================================================ */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function syncControlsUI() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        $("btnTheme").textContent = state.theme === "dark" ? "☀" : "☾";
+
+        $("btnModeDemo").className = state.mode === "demo" ? "active demo-active" : "";
+        $("btnModeLive").className = state.mode === "live" ? "active live-active" : "";
+
+        $("chkExcludeUnconfirmed").checked = state.excludeUnconfirmed;
+
+        $("btnViewCards").classList.toggle("active", state.viewMode === "cards");
+        $("btnViewTable").classList.toggle("active", state.viewMode === "table");
+        $("cardsGrid").classList.toggle("hidden", state.viewMode !== "cards");
+        $("tableWrap").classList.toggle("visible", state.viewMode === "table");
+
+        const keyDot = $("apiKeyDot");
+        keyDot.classList.toggle("ready", Boolean(state.apiKey));
+        keyDot.title = state.apiKey ? "APIキー設定済み" : "APIキー未設定";
+      }
+
+      function setFetchingUI(fetching) {
+        $("btnRefresh").disabled = fetching;
+        $("refreshIcon").classList.toggle("spin", fetching);
+        $("refreshLabel").textContent = fetching ? "取得中..." : "更新";
+        $("progressBox").classList.toggle("visible", fetching);
+      }
+
+      function updateProgress(percent, title, detail) {
+        $("progressFill").style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        $("progressTitle").textContent = title;
+        $("progressDetail").textContent = detail;
+      }
+
+      function showAlert(message, isError = false, showSettingsBtn = false, showDemoBtn = false) {
+        const el = $("alertBanner");
+        el.classList.add("visible");
+        el.classList.toggle("error", isError);
+        $("alertText").textContent = message;
+        $("btnAlertOpenSettings").style.display = showSettingsBtn ? "inline-flex" : "none";
+        $("btnAlertSwitchDemo").style.display = showDemoBtn ? "inline-flex" : "none";
+      }
+
+      function hideAlert() {
+        $("alertBanner").classList.remove("visible");
+      }
+
+      function openSettingsModal() {
+        $("inputApiKey").value = state.apiKey;
+        $("inputApiKey").type = "password";
+        $("btnToggleKeyVis").textContent = "表示";
+        $("inputDelaySec").value = String(state.delaySec);
+
+        if (state.liveCache?.updatedAt) {
+          const cachedPairs = Object.keys(state.liveCache.pairs || {}).length;
+          $("cacheInfoText").textContent = `保存済みキャッシュ: ${cachedPairs}通貨ペア（最終更新: ${formatLocalDateTime(state.liveCache.updatedAt)}）`;
+        } else {
+          $("cacheInfoText").textContent = "保存済みのライブデータキャッシュはありません。";
+        }
+
+        $("settingsModal").classList.add("open");
+        $("settingsModal").setAttribute("aria-hidden", "false");
+      }
+
+      function closeSettingsModal() {
+        $("settingsModal").classList.remove("open");
+        $("settingsModal").setAttribute("aria-hidden", "true");
+      }
+
+      /* ============================================================
+       * 11. Event Bindings & Init
+       * ============================================================ */
+      function bindEvents() {
+        $("btnModeDemo").addEventListener("click", () => {
+          state.mode = "demo";
+          savePrefs();
+          syncControlsUI();
+          recomputeAndRender();
+        });
+
+        $("btnModeLive").addEventListener("click", () => {
+          state.mode = "live";
+          savePrefs();
+          syncControlsUI();
+          recomputeAndRender();
+        });
+
+        $("chkExcludeUnconfirmed").addEventListener("change", (e) => {
+          state.excludeUnconfirmed = e.target.checked;
+          savePrefs();
+          recomputeAndRender();
+        });
+
+        $("btnViewCards").addEventListener("click", () => {
+          state.viewMode = "cards";
+          savePrefs();
+          syncControlsUI();
+        });
+
+        $("btnViewTable").addEventListener("click", () => {
+          state.viewMode = "table";
+          savePrefs();
+          syncControlsUI();
+        });
+
+        $("btnTheme").addEventListener("click", () => {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          savePrefs();
+          syncControlsUI();
+          if (state.modalPair && $("chartModal").classList.contains("open")) {
+            renderChartModal(state.modalPair);
+          }
+        });
+
+        $("btnRefresh").addEventListener("click", () => {
+          if (state.mode === "demo") {
+            // If API key is configured, ask/switch to live? No: keep predictable —
+            // in Demo mode, if API key exists, switch to Live and fetch; if no API key, open settings or refresh demo.
+            if (state.apiKey) {
+              fetchAllLivePairs();
+            } else {
+              state.demoData = generateDemoData();
+              recomputeAndRender();
+              showAlert("現在はデモ表示モードです。ライブデータを取得するには⚙から Twelve Data APIキーを設定してください。", false, true, false);
+            }
+          } else {
+            fetchAllLivePairs();
+          }
+        });
+
+        $("btnCancelFetch").addEventListener("click", () => {
+          state.cancelRequested = true;
+          if (state.abortController) state.abortController.abort();
+        });
+
+        // Alert buttons
+        $("btnAlertOpenSettings").addEventListener("click", openSettingsModal);
+        $("btnAlertSwitchDemo").addEventListener("click", () => {
+          state.mode = "demo";
+          savePrefs();
+          syncControlsUI();
+          recomputeAndRender();
+        });
+
+        // Settings Modal
+        $("btnSettings").addEventListener("click", openSettingsModal);
+        $("btnCloseSettings").addEventListener("click", closeSettingsModal);
+        $("btnCancelSettings").addEventListener("click", closeSettingsModal);
+        $("settingsModal").addEventListener("click", (e) => {
+          if (e.target === $("settingsModal")) closeSettingsModal();
+        });
+
+        $("btnToggleKeyVis").addEventListener("click", () => {
+          const inp = $("inputApiKey");
+          const show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          $("btnToggleKeyVis").textContent = show ? "隠す" : "表示";
+        });
+
+        $("btnSaveSettings").addEventListener("click", () => {
+          saveApiKey($("inputApiKey").value);
+          const delay = parseInt($("inputDelaySec").value, 10);
+          if (Number.isFinite(delay) && delay >= 1 && delay <= 20) {
+            state.delaySec = delay;
+          }
+          savePrefs();
+          syncControlsUI();
+          closeSettingsModal();
+          recomputeAndRender();
+        });
+
+        $("btnClearApiKey").addEventListener("click", () => {
+          saveApiKey("");
+          $("inputApiKey").value = "";
+          syncControlsUI();
+        });
+
+        $("btnClearCache").addEventListener("click", () => {
+          clearLiveCache();
+          $("cacheInfoText").textContent = "キャッシュを削除しました。";
+          recomputeAndRender();
+        });
+
+        // Chart Modal
+        $("btnCloseChart").addEventListener("click", closeChartModal);
+        $("chartModal").addEventListener("click", (e) => {
+          if (e.target === $("chartModal")) closeChartModal();
+        });
+
+        $("btnStyleLine").addEventListener("click", () => {
+          state.chartStyle = "line";
+          if (state.modalPair) renderChartModal(state.modalPair);
+        });
+        $("btnStyleCandle").addEventListener("click", () => {
+          state.chartStyle = "candle";
+          if (state.modalPair) renderChartModal(state.modalPair);
+        });
+        $("btnRange52").addEventListener("click", () => {
+          state.chartRange = 52;
+          state.hoverIndex = null;
+          if (state.modalPair) renderChartModal(state.modalPair);
+        });
+        $("btnRange100").addEventListener("click", () => {
+          state.chartRange = 100;
+          state.hoverIndex = null;
+          if (state.modalPair) renderChartModal(state.modalPair);
+        });
+
+        // Canvas hover & touch interaction
+        const canvas = $("detailCanvas");
+        canvas.addEventListener("mousemove", (e) => handleCanvasPointer(e.clientX));
+        canvas.addEventListener("mouseleave", () => {
+          if (!state.modalPair) return;
+          state.hoverIndex = null;
+          renderChartModal(state.modalPair);
+        });
+        canvas.addEventListener("touchstart", (e) => {
+          if (e.touches.length > 0) handleCanvasPointer(e.touches[0].clientX);
+        }, { passive: true });
+        canvas.addEventListener("touchmove", (e) => {
+          if (e.touches.length > 0) handleCanvasPointer(e.touches[0].clientX);
+        }, { passive: true });
+
+        window.addEventListener("resize", () => {
+          if (state.modalPair && $("chartModal").classList.contains("open")) {
+            renderChartModal(state.modalPair);
+          }
+        });
+
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            if ($("chartModal").classList.contains("open")) closeChartModal();
+            if ($("settingsModal").classList.contains("open")) closeSettingsModal();
+          }
+        });
+      }
+
+      function init() {
+        loadFromStorage();
+        state.demoData = generateDemoData();
+        syncControlsUI();
+        bindEvents();
+        recomputeAndRender();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
